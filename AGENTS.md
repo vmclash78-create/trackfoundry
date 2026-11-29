@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+# AGENTS
+
+- ID3 tagging (prefix, cover) runs in the browser via browser-id3-writer in src/lib/tagger.ts; why: no server audio processing needed and Workers cannot run ffmpeg.
+- Link/search fetching is not wired to a provider; why: needs a third-party conversion API chosen by the user.
