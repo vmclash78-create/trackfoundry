@@ -31,4 +31,5 @@ use the editor.
 # AGENTS
 
 - ID3 tagging (prefix, cover) runs in the browser via browser-id3-writer in src/lib/tagger.ts; why: no server audio processing needed and Workers cannot run ffmpeg.
-- Link/search fetching is not wired to a provider; why: needs a third-party conversion API chosen by the user.
+- Internet Archive search, metadata and MP3 fetching run directly in the browser with CORS; why: this public downloadable catalog needs neither private keys nor server processing. YouTube links still require a separate conversion provider.
+- Download modes use music-metadata to retain the original title and cover when untouched, with fflate ZIPs for multi-selection; why: ID3Writer replaces tags and browsers may block multiple separate downloads.
