@@ -26,6 +26,10 @@ export async function tagMp3(
 
 export type ApplyMode = "prefix" | "cover" | "both";
 
+export function numberedName(name: string, sequence?: number): string {
+  return sequence === undefined ? name : `${String(sequence).padStart(2, "0")} - ${name}`;
+}
+
 export function applicationOptions(mode: ApplyMode, prefix: string, title: string) {
   const applyName = mode !== "cover";
   return {
@@ -45,6 +49,7 @@ export async function prepareMp3(
     album: string;
     originalName: string;
     cover?: ArrayBuffer | undefined;
+    sequence?: number;
   },
 ): Promise<{ blob: Blob; name: string }> {
   const { parseBuffer } = await import("music-metadata");
@@ -52,11 +57,8 @@ export async function prepareMp3(
   if (metadata.format.container !== "MPEG" || metadata.format.codec?.includes("Layer 3") !== true) {
     throw new Error("Use um arquivo MP3 válido.");
   }
-  const rules = applicationOptions(
-    opts.mode,
-    opts.prefix,
-    opts.title || metadata.common.title || "musica",
-  );
+  const title = opts.title || metadata.common.title || "musica";
+  const rules = applicationOptions(opts.mode, opts.prefix, title);
   if (rules.applyCover && !opts.cover) throw new Error("Envie uma foto/capa para este modo.");
   const picture = metadata.common.picture?.[0];
   const originalCover = picture ? new Uint8Array(picture.data).buffer : undefined;
@@ -72,6 +74,8 @@ export async function prepareMp3(
   });
   return {
     blob,
-    name: rules.applyName ? buildFileName(opts.prefix, opts.title, "") : opts.originalName,
+    name: rules.applyName
+      ? numberedName(buildFileName(opts.prefix, title, ""), opts.sequence)
+      : opts.originalName,
   };
 }

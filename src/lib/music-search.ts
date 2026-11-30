@@ -7,6 +7,8 @@ export interface MusicTrack {
   url: string;
   sourceUrl: string;
   imageUrl: string;
+  duration?: number;
+  file?: File;
 }
 
 interface ArchiveFile {
@@ -14,6 +16,7 @@ interface ArchiveFile {
   format?: string;
   title?: string;
   creator?: string;
+  length?: string | number;
 }
 interface ArchiveMetadata {
   metadata?: { title?: string | string[]; creator?: string | string[] };
@@ -21,6 +24,15 @@ interface ArchiveMetadata {
 }
 const text = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value.join(", ") : value || "";
+
+export function parseDuration(value: string | number | undefined): number | undefined {
+  if (value === undefined || value === "") return undefined;
+  const seconds =
+    typeof value === "number"
+      ? value
+      : value.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+}
 
 async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal });
@@ -60,6 +72,9 @@ export async function searchMusic(query: string, page: number, signal: AbortSign
           url: `https://archive.org/download/${encodeURIComponent(identifier)}/${file.name.split("/").map(encodeURIComponent).join("/")}`,
           sourceUrl: `https://archive.org/details/${encodeURIComponent(identifier)}`,
           imageUrl: `https://archive.org/services/img/${encodeURIComponent(identifier)}`,
+          ...(parseDuration(file.length) === undefined
+            ? {}
+            : { duration: parseDuration(file.length) as number }),
         }));
     }),
   );

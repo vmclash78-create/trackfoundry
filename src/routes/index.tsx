@@ -1,35 +1,49 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Archive,
+  ArrowDownToLine,
+  Check,
+  Disc3,
   Download,
+  FolderArchive,
+  HardDrive,
   Link2,
+  LoaderCircle,
+  Music2,
   Search,
   Upload,
-  Music2,
-  ImagePlus,
-  LoaderCircle,
   X,
-  Type,
+  Zap,
 } from "lucide-react";
-import { buildFileName, prepareMp3, type ApplyMode } from "@/lib/tagger";
-import { searchMusic, type MusicTrack } from "@/lib/music-search";
 import { Button } from "@/components/ui/button";
 import { MusicResults } from "@/components/music-results";
+import { Personalization } from "@/components/personalization";
+import { archiveProvider, getYoutubeProvider } from "@/lib/music-catalog";
+import type { MusicTrack } from "@/lib/music-search";
+import {
+  exportTracks,
+  outputName,
+  shouldSuggestZip,
+  type Customization,
+  type ExportMode,
+} from "@/lib/downloads";
+import { parseYoutubeLinks } from "@/lib/youtube-links";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BeatGrab — Busque músicas e baixe MP3 com sua marca" },
+      { title: "SoundFoundry — Prepare Your Sound." },
       {
         name: "description",
         content:
-          "Pesquise músicas no Internet Archive, selecione uma ou várias e baixe MP3 com prefixo, capa personalizada ou ambos.",
+          "SoundFoundry, a Source Foundry product. Busque músicas, baixe MP3 originais ou prepare seu Pen Drive com prefixo, capa e numeração em lote.",
       },
-      { property: "og:title", content: "BeatGrab — Busca de músicas e MP3 personalizados" },
+      { property: "og:title", content: "SoundFoundry — Prepare Your Sound." },
       {
         property: "og:description",
         content:
-          "Selecione músicas e aplique nome, capa ou ambos em downloads individuais ou em lote.",
+          "Seu repertório, pronto para tocar. Downloads em MP3, personalização em lote e exportação em ZIP ou faixas individuais.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,97 +52,123 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const MODES = [
-  { value: "prefix", label: "Só nome / prefixo", Icon: Type },
-  { value: "cover", label: "Só foto / capa", Icon: ImagePlus },
-  { value: "both", label: "Nome e foto", Icon: Music2 },
-] as const;
-
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
 function Index() {
-  const [tab, setTab] = useState<"link" | "search">("search");
+  const [tab, setTab] = useState<"search" | "link">("search");
   const [query, setQuery] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("");
-  const [artist, setArtist] = useState("");
-  const [prefix, setPrefix] = useState("Prévia");
-  const [album, setAlbum] = useState("");
-  const [mode, setMode] = useState<ApplyMode>("both");
-  const [logo, setLogo] = useState<File | null>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [searchMsg, setSearchMsg] = useState<string | null>(null);
+  const [linksText, setLinksText] = useState("");
+  const [pendingLinks, setPendingLinks] = useState<string[]>([]);
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [selected, setSelected] = useState<MusicTrack[]>([]);
+  const [path, setPath] = useState<"quick" | "custom">("quick");
+  const [exportMode, setExportMode] = useState<ExportMode>("zip");
+  const [settings, setSettings] = useState<Customization>({
+    mode: "both",
+    prefix: "",
+    numbered: false,
+  });
+  const [applied, setApplied] = useState<{ settings: Customization; ids: Set<string> } | null>(
+    null,
+  );
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [appliedCoverUrl, setAppliedCoverUrl] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{
+    current: number;
+    total: number;
+    title: string;
+  } | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
+  const [mobile, setMobile] = useState(false);
   const searchedQuery = useRef("");
   const controller = useRef<AbortController | null>(null);
   const downloadController = useRef<AbortController | null>(null);
   const audioInput = useRef<HTMLInputElement>(null);
-  const applyName = mode !== "cover";
-  const applyCover = mode !== "prefix";
+  const localUrls = useRef<string[]>([]);
+  const lock = useRef(false);
+  const sidebar = useRef<HTMLElement>(null);
+  const provider = getYoutubeProvider();
 
   useEffect(() => {
-    if (!logo) {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!settings.cover) {
       setLogoUrl(null);
       return;
     }
-    const url = URL.createObjectURL(logo);
+    const url = URL.createObjectURL(settings.cover);
     setLogoUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [logo]);
+  }, [settings.cover]);
+  useEffect(() => {
+    if (!applied?.settings.cover || applied.settings.mode === "prefix") {
+      setAppliedCoverUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(applied.settings.cover);
+    setAppliedCoverUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [applied]);
   useEffect(
     () => () => {
       controller.current?.abort();
       downloadController.current?.abort();
+      localUrls.current.forEach((url) => URL.revokeObjectURL(url));
     },
     [],
   );
 
-  const onAudio = (audio: File | undefined) => {
-    if (!audio) return;
-    if (!/\.mp3$/i.test(audio.name)) {
-      setMsg("Envie um arquivo MP3.");
-      return;
-    }
-    setFile(audio);
-    setSelected([]);
-    setTitle(audio.name.replace(/\.[^.]+$/, ""));
-    setMsg(null);
-  };
-  const onLogo = (image: File | undefined) => {
-    if (!image) return;
-    if (!["image/png", "image/jpeg"].includes(image.type)) {
-      setMsg("Use uma capa PNG ou JPG.");
-      return;
-    }
-    setLogo(image);
-    setMsg(null);
-  };
-
   const search = async (more = false) => {
     if (tab === "link") {
-      setSearchMsg(
-        "Links do YouTube ainda precisam de um serviço de conversão. Use a pesquisa do Internet Archive ou envie um MP3.",
-      );
+      const parsed = parseYoutubeLinks(linksText);
+      setPendingLinks(parsed.links);
+      if (!parsed.links.length) {
+        setSearchMessage("Cole pelo menos um link válido de vídeo do YouTube.");
+        return;
+      }
+      if (!provider) {
+        setSearchMessage(
+          `${parsed.links.length} link(s) validado(s). A importação do YouTube aguarda a conexão de um serviço de conversão.${parsed.invalid.length ? ` ${parsed.invalid.length} entrada(s) inválida(s) ignorada(s).` : ""} Pesquise no Internet Archive ou envie seus MP3s enquanto isso.`,
+        );
+        return;
+      }
+      controller.current?.abort();
+      const abort = new AbortController();
+      controller.current = abort;
+      setSearching(true);
+      try {
+        const imported = await provider.importLinks(parsed.links, abort.signal);
+        if (abort.signal.aborted) return;
+        setTracks((previous) => [
+          ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
+        ]);
+        setSelected((previous) => [
+          ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
+        ]);
+        setSearchMessage(`${imported.length} faixa(s) importada(s).`);
+        setPendingLinks([]);
+      } catch (error) {
+        if (!abort.signal.aborted)
+          setSearchMessage(
+            error instanceof Error ? error.message : "Não foi possível importar os links.",
+          );
+      } finally {
+        if (!abort.signal.aborted) setSearching(false);
+      }
       return;
     }
     const term = more ? searchedQuery.current : query.trim();
     if (!term) {
-      setSearchMsg("Digite o nome da música ou do artista.");
+      setSearchMessage("Digite o nome da música ou do artista.");
       return;
     }
     controller.current?.abort();
@@ -136,35 +176,96 @@ function Index() {
     controller.current = abort;
     const nextPage = more ? page + 1 : 1;
     setSearching(true);
-    setSearchMsg(null);
+    setSearchMessage(null);
     if (!more) {
       setTracks([]);
       setHasMore(false);
       searchedQuery.current = term;
     }
     try {
-      const result = await searchMusic(term, nextPage, abort.signal);
-      setTracks((previous) => {
-        const combined = more ? [...previous, ...result.tracks] : result.tracks;
-        return [...new Map(combined.map((track) => [track.id, track])).values()];
-      });
+      const result = await (provider || archiveProvider).search(term, nextPage, abort.signal);
+      if (abort.signal.aborted) return;
+      setTracks((previous) => [
+        ...new Map(
+          (more ? [...previous, ...result.tracks] : result.tracks).map((track) => [
+            track.id,
+            track,
+          ]),
+        ).values(),
+      ]);
       setPage(nextPage);
       setHasMore(result.hasMore);
       if (result.partial)
-        setSearchMsg("Alguns resultados não carregaram. Você pode baixar os disponíveis.");
+        setSearchMessage("Algumas faixas não carregaram. As demais estão disponíveis.");
       else if (!result.tracks.length)
-        setSearchMsg(
+        setSearchMessage(
           result.hasMore
             ? "Nenhum MP3 nesta página. Carregue mais resultados."
-            : "Nenhuma música encontrada. Tente outro nome ou artista.",
+            : "Nenhuma faixa encontrada. Tente outro nome ou artista.",
         );
     } catch (error) {
       if (!abort.signal.aborted)
-        setSearchMsg(
+        setSearchMessage(
           error instanceof Error ? error.message : "Não foi possível buscar. Tente novamente.",
         );
     } finally {
       if (!abort.signal.aborted) setSearching(false);
+    }
+  };
+
+  const importAudio = async (files: FileList | null) => {
+    if (!files || lock.current) return;
+    const incomingFiles = Array.from(files);
+    setImporting(true);
+    const imported: MusicTrack[] = [];
+    const failed: string[] = [];
+    try {
+      const { parseBuffer } = await import("music-metadata");
+      for (const file of incomingFiles) {
+        try {
+          if (!/\.mp3$/i.test(file.name)) throw new Error("MP3 obrigatório");
+          const metadata = await parseBuffer(new Uint8Array(await file.arrayBuffer()), {
+            mimeType: "audio/mpeg",
+          });
+          if (metadata.format.container !== "MPEG" || !metadata.format.codec?.includes("Layer 3"))
+            throw new Error("MP3 inválido");
+          const url = URL.createObjectURL(file);
+          localUrls.current.push(url);
+          const picture = metadata.common.picture?.[0];
+          let imageUrl = "";
+          if (picture) {
+            imageUrl = URL.createObjectURL(
+              new Blob([new Uint8Array(picture.data).buffer], { type: picture.format }),
+            );
+            localUrls.current.push(imageUrl);
+          }
+          imported.push({
+            id: `local:${crypto.randomUUID()}`,
+            title: metadata.common.title || file.name.replace(/\.mp3$/i, ""),
+            artist: metadata.common.artist || "",
+            album: metadata.common.album || "",
+            fileName: file.name,
+            file,
+            url,
+            sourceUrl: "",
+            imageUrl,
+            ...(metadata.format.duration === undefined
+              ? {}
+              : { duration: metadata.format.duration }),
+          });
+        } catch {
+          failed.push(file.name);
+        }
+      }
+      setTracks((previous) => [...previous, ...imported]);
+      setSelected((previous) => [...previous, ...imported]);
+      setMessage(
+        `${imported.length} MP3(s) adicionado(s).${failed.length ? ` Arquivos inválidos: ${failed.join(", ")}.` : ""}`,
+      );
+    } catch {
+      setMessage("Não foi possível ler os arquivos. Tente novamente.");
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -174,179 +275,244 @@ function Index() {
         ? previous.filter((item) => item.id !== track.id)
         : [...previous, track],
     );
-    setFile(null);
-    setMsg(null);
+    setMessage(null);
   };
-  const selectAll = () => {
+  const selectAll = () =>
     setSelected((previous) =>
       tracks.every((track) => previous.some((item) => item.id === track.id))
         ? previous.filter((item) => !tracks.some((track) => track.id === item.id))
         : [...new Map([...previous, ...tracks].map((track) => [track.id, track])).values()],
     );
-    setFile(null);
-  };
 
-  const download = async () => {
-    if (!file && !selected.length) {
-      setMsg("Selecione uma música ou envie um MP3 primeiro.");
+  const changeSettings = (next: Customization) => {
+    if (next.cover && !["image/png", "image/jpeg"].includes(next.cover.type)) {
+      setMessage("Use uma capa PNG ou JPG.");
       return;
     }
-    if (applyCover && !logo) {
-      setMsg("Envie uma foto/capa ou escolha Só nome / prefixo.");
+    setSettings(next);
+    setMessage(null);
+  };
+  const applyAll = () => {
+    if (settings.mode !== "prefix" && !settings.cover) {
+      setMessage("Escolha uma capa ou selecione Só nome.");
       return;
     }
+    setApplied({ settings: { ...settings }, ids: new Set(selected.map((track) => track.id)) });
+    setMessage(`Personalização aplicada a ${selected.length} faixa(s).`);
+  };
+  const allApplied = !!applied && selected.every((track) => applied.ids.has(track.id));
+  const dirty =
+    !!applied &&
+    (applied.settings.mode !== settings.mode ||
+      applied.settings.prefix !== settings.prefix ||
+      applied.settings.numbered !== settings.numbered ||
+      applied.settings.cover !== settings.cover);
+  const names = new Map<string, string>();
+  if (path === "custom" && applied)
+    selected.forEach((track, index) => {
+      if (applied.ids.has(track.id))
+        names.set(track.id, outputName(track, applied.settings, index));
+    });
+
+  const download = async (single?: MusicTrack) => {
+    if (lock.current) return;
+    const sources = single ? [single] : selected;
+    if (!sources.length) {
+      setMessage("Selecione pelo menos uma faixa.");
+      return;
+    }
+    const customized = !single && path === "custom";
+    if (customized && (!allApplied || dirty || !applied)) {
+      setMessage("Aplique a personalização à seleção antes de baixar.");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setMessage(null);
     const abort = new AbortController();
     downloadController.current = abort;
-    setBusy(true);
-    setMsg(null);
-    const failed: string[] = [];
-    let completed = 0;
     try {
-      const cover = logo ? await logo.arrayBuffer() : undefined;
-      const sources = file
-        ? [{ title, artist, album, fileName: file.name, file }]
-        : selected.map((track) => ({ ...track, file: null }));
-      const entries: Record<string, Uint8Array> = {};
-      for (const [index, source] of sources.entries()) {
-        if (abort.signal.aborted) break;
-        setMsg(`Preparando ${index + 1} de ${sources.length}: ${source.title}`);
-        try {
-          let audio: ArrayBuffer;
-          if (source.file) audio = await source.file.arrayBuffer();
-          else {
-            if (!("url" in source)) throw new Error("Áudio indisponível.");
-            const response = await fetch(source.url, { signal: abort.signal });
-            if (!response.ok) throw new Error("Áudio indisponível.");
-            audio = await response.arrayBuffer();
-          }
-          if (abort.signal.aborted) break;
-          const result = await prepareMp3(audio, {
-            mode,
-            prefix,
-            title: source.title,
-            artist: source.artist,
-            album: source.album,
-            originalName: source.fileName,
-            cover,
-          });
-          if (abort.signal.aborted) break;
-          if (sources.length === 1) save(result.blob, result.name);
-          else {
-            let name = result.name;
-            let duplicate = 2;
-            while (entries[name]) {
-              name = result.name.replace(/\.mp3$/i, ` (${duplicate++}).mp3`);
-            }
-            entries[name] = new Uint8Array(await result.blob.arrayBuffer());
-          }
-          completed++;
-        } catch (error) {
-          if (abort.signal.aborted) break;
-          failed.push(source.title);
-          if (sources.length === 1) throw error;
-        }
-      }
-      if (completed && sources.length > 1) {
-        const { zip } = await import("fflate");
-        const bytes = await new Promise<Uint8Array>((resolve, reject) =>
-          zip(entries, { level: 0 }, (error, data) => (error ? reject(error) : resolve(data))),
-        );
-        save(
-          new Blob([new Uint8Array(bytes).buffer], { type: "application/zip" }),
-          "BeatGrab - músicas.zip",
-        );
-      }
-      setMsg(
-        `${completed} música(s) baixada(s).${abort.signal.aborted ? " Restante cancelado." : ""}${failed.length ? ` Não foi possível baixar: ${failed.join(", ")}. Tente novamente.` : ""}`,
+      const result = await exportTracks({
+        tracks: sources,
+        mode: single ? "individual" : exportMode,
+        signal: abort.signal,
+        ...(customized && applied ? { settings: applied.settings } : {}),
+        onProgress: (current, total, title) => setProgress({ current, total, title }),
+      });
+      setMessage(
+        `${result.completed} download(s) enviado(s) ao navegador.${result.failed.length ? ` Falharam: ${result.failed.join(", ")}. Tente essas faixas novamente.` : ""}`,
       );
     } catch (error) {
-      setMsg(error instanceof Error ? error.message : "Não foi possível baixar. Tente novamente.");
+      setMessage(
+        abort.signal.aborted
+          ? "Fila cancelada. Downloads já enviados ao navegador não são interrompidos."
+          : error instanceof Error
+            ? error.message
+            : "Não foi possível baixar. Tente novamente.",
+      );
     } finally {
       setBusy(false);
+      lock.current = false;
       downloadController.current = null;
+      setProgress(null);
     }
   };
-
-  const input =
-    "w-full rounded-xl border border-input bg-background/60 px-4 py-3 outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-50";
-  const preview = selected[0];
-  const finalName = applyName
-    ? buildFileName(prefix, file ? title : preview?.title || title, "")
-    : file?.name || preview?.fileName || "Nome original.mp3";
 
   return (
     <main className="min-h-screen bg-background font-sans text-foreground">
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <header className="mb-10 flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Music2 className="h-5 w-5" />
-          </div>
-          <span className="font-display text-xl font-extrabold">BeatGrab</span>
-        </header>
-        <section className="mb-8 text-center">
-          <h1 className="font-display text-4xl font-extrabold leading-tight md:text-6xl">
-            Seu MP3, <span className="text-primary">com a sua marca.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Uma música ou a seleção inteira. Do seu jeito.
-          </p>
-        </section>
-        <div className="rounded-3xl border border-border bg-card p-5 md:p-8">
-          <div className="mb-4 inline-flex rounded-xl bg-muted p-1">
-            {(["search", "link"] as const).map((value) => (
-              <Button
-                key={value}
-                variant={tab === value ? "default" : "ghost"}
-                disabled={busy || searching}
-                onClick={() => {
-                  setTab(value);
-                  setSearchMsg(null);
-                }}
-                aria-pressed={tab === value}
-              >
-                {value === "link" ? <Link2 /> : <Search />}
-                {value === "link" ? "Colar link" : "Pesquisar"}
-              </Button>
-            ))}
-          </div>
-          <form
-            className="flex flex-col gap-3 sm:flex-row"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void search();
-            }}
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 md:px-10">
+          <a
+            href="/"
+            aria-label="SoundFoundry — início"
+            className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
+            <img src="/soundfoundry-mark.svg" alt="" className="h-9 w-9 shrink-0" />
+            <span className="text-lg font-semibold">
+              SoundFoundry
+              <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
+                A Source Foundry Product
+              </span>
+            </span>
+          </a>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Disc3 className="h-4 w-4 text-primary" />
+            <span className="hidden sm:inline">MP3</span> Qualidade original
+          </span>
+        </div>
+      </header>
+      <div className="mx-auto max-w-7xl px-5 pb-12 pt-9 md:px-10 md:pt-12">
+        <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-4xl leading-tight md:text-5xl">Prepare Your Sound.</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Seu repertório. Sua assinatura. Pronto para tocar.
+            </p>
+          </div>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Archive className="h-4 w-4 text-primary" />
+            {provider ? "YouTube" : "Catálogo Internet Archive"}
+          </span>
+        </div>
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+          <section aria-label="Repertório" className="min-w-0">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Repertório</h2>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy || importing}
+                onClick={() => audioInput.current?.click()}
+              >
+                <Upload />
+                {importing ? "Lendo MP3s…" : "Enviar MP3s"}
+              </Button>
+            </div>
             <input
-              aria-label="Link ou pesquisa"
-              className={input}
-              value={query}
-              disabled={busy}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={
-                tab === "link" ? "https://youtube.com/watch?v=..." : "Nome da música ou artista"
-              }
+              ref={audioInput}
+              aria-label="Enviar MP3"
+              type="file"
+              accept="audio/mpeg,.mp3"
+              multiple
+              hidden
+              onChange={(event) => {
+                void importAudio(event.target.files);
+                event.target.value = "";
+              }}
             />
-            <Button
-              type="submit"
-              size="lg"
-              disabled={searching || busy}
-              className="h-auto shrink-0 bg-accent py-3 text-accent-foreground"
+            <div className="mb-4 flex gap-1 border-b border-border pb-2">
+              {(["search", "link"] as const).map((value) => (
+                <Button
+                  key={value}
+                  variant={tab === value ? "secondary" : "ghost"}
+                  disabled={busy || searching}
+                  aria-pressed={tab === value}
+                  onClick={() => {
+                    setTab(value);
+                    setSearchMessage(null);
+                  }}
+                >
+                  {value === "search" ? <Search /> : <Link2 />}
+                  {value === "search" ? "Pesquisar músicas" : "Links do YouTube"}
+                </Button>
+              ))}
+            </div>
+            <form
+              className="flex flex-col gap-3 sm:flex-row"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void search();
+              }}
             >
-              {searching ? <LoaderCircle className="animate-spin" /> : <Search />}Buscar
-            </Button>
-          </form>
-          {tab === "search" && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Internet Archive · MP3 na qualidade original · Respeite os direitos de cada obra.
+              {tab === "search" ? (
+                <input
+                  aria-label="Link ou pesquisa"
+                  className="sf-input"
+                  value={query}
+                  disabled={busy || searching}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Nome da música ou artista"
+                />
+              ) : (
+                <textarea
+                  aria-label="Links do YouTube"
+                  className="sf-input min-h-28 resize-y"
+                  value={linksText}
+                  disabled={busy || searching}
+                  onChange={(event) => setLinksText(event.target.value)}
+                  placeholder={"https://youtube.com/watch?v=...\nhttps://youtu.be/..."}
+                />
+              )}
+              <Button
+                type="submit"
+                className="h-auto min-h-12 shrink-0 px-5 py-3"
+                disabled={searching || busy || importing}
+              >
+                {searching ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : tab === "search" ? (
+                  <Search />
+                ) : (
+                  <Link2 />
+                )}
+                {tab === "search" ? "Buscar" : "Validar links"}
+              </Button>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              {tab === "search"
+                ? "MP3 na qualidade da fonte · Baixe apenas conteúdo autorizado."
+                : provider
+                  ? "Importação em lote de vídeos do YouTube."
+                  : "YouTube ainda não conectado · Busca e downloads disponíveis pelo Internet Archive ou seus MP3s."}
             </p>
-          )}
-          {searchMsg && (
-            <p role="status" className="mt-3 text-sm text-muted-foreground">
-              {searchMsg}
-            </p>
-          )}
-          {!!tracks.length && (
-            <fieldset disabled={busy} className="min-w-0">
+            {searchMessage && (
+              <p
+                role="status"
+                className="mt-4 break-words border-l-2 border-primary pl-3 text-sm leading-relaxed text-muted-foreground"
+              >
+                {searchMessage}
+              </p>
+            )}
+            {tab === "link" && pendingLinks.length > 0 && (
+              <div className="mt-4 max-h-36 overflow-y-auto border-y border-border py-3">
+                <h3 className="mb-2 text-xs font-medium">Links validados · Aguardando conexão</h3>
+                {pendingLinks.map((link) => (
+                  <p key={link} className="break-all py-1 text-xs text-muted-foreground">
+                    {link}
+                  </p>
+                ))}
+              </div>
+            )}
+            {searching && !tracks.length && (
+              <div
+                role="status"
+                className="flex min-h-56 items-center justify-center gap-3 text-sm text-muted-foreground"
+              >
+                <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
+                Buscando faixas…
+              </div>
+            )}
+            {!!tracks.length && (
               <MusicResults
                 tracks={tracks}
                 selected={selected}
@@ -355,182 +521,247 @@ function Index() {
                 hasMore={hasMore}
                 loading={searching}
                 onMore={() => void search(true)}
+                onQuickDownload={(track) => void download(track)}
+                busy={busy || importing}
+                names={names}
+                coverUrl={path === "custom" ? appliedCoverUrl : null}
               />
-            </fieldset>
-          )}
-          {!tracks.length && hasMore && (
-            <Button
-              className="mt-3"
-              variant="outline"
-              disabled={searching || busy}
-              onClick={() => void search(true)}
-            >
-              Carregar mais
-            </Button>
-          )}
-          {!!selected.length && (
-            <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-              <span>{selected.length} música(s) selecionada(s)</span>
-              <Button variant="ghost" disabled={busy} onClick={() => setSelected([])}>
-                <X />
-                Limpar seleção
+            )}
+            {!tracks.length && !searching && (
+              <div
+                className="flex min-h-64 flex-col items-center justify-center border-b border-border text-center"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (!busy && !importing) void importAudio(event.dataTransfer.files);
+                }}
+              >
+                <Music2 className="mb-4 h-10 w-10 text-primary/60" strokeWidth={1} />
+                <h3 className="text-base font-medium">Seu próximo repertório começa aqui.</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Nenhuma faixa na lista.</p>
+                <Button
+                  variant="ghost"
+                  className="mt-4"
+                  disabled={busy || importing}
+                  onClick={() => audioInput.current?.click()}
+                >
+                  <Upload />
+                  Adicionar arquivos MP3
+                </Button>
+              </div>
+            )}
+            {!tracks.length && hasMore && (
+              <Button
+                className="mt-4"
+                variant="outline"
+                disabled={busy || searching}
+                onClick={() => void search(true)}
+              >
+                Carregar mais
+              </Button>
+            )}
+            {selected.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-sm">
+                <span className="font-medium">{selected.length} faixa(s) na seleção</span>
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="lg:hidden"
+                    onClick={() =>
+                      sidebar.current?.scrollIntoView({
+                        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                          ? "instant"
+                          : "smooth",
+                        block: "start",
+                      })
+                    }
+                  >
+                    <ArrowDownToLine />
+                    Exportar
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setSelected([])}>
+                    <X />
+                    Limpar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+          <aside
+            ref={sidebar}
+            aria-label="Preparar e baixar"
+            className="min-w-0 border-t border-border pt-6 lg:sticky lg:top-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+          >
+            <h2 className="mb-5 text-lg font-semibold">Preparar e baixar</h2>
+            <div className="mb-6 grid grid-cols-2 gap-2">
+              <Button
+                variant={path === "quick" ? "default" : "outline"}
+                aria-pressed={path === "quick"}
+                disabled={busy}
+                onClick={() => {
+                  setPath("quick");
+                  setMessage(null);
+                }}
+                className="h-auto min-h-24 flex-col gap-2 whitespace-normal p-3 transition-transform hover:-translate-y-0.5"
+              >
+                <Zap />
+                <span>Download Rápido</span>
+                <span className="text-[11px] font-normal">Original</span>
+              </Button>
+              <Button
+                variant={path === "custom" ? "default" : "outline"}
+                aria-pressed={path === "custom"}
+                disabled={busy}
+                onClick={() => {
+                  setPath("custom");
+                  setMessage(null);
+                }}
+                className="h-auto min-h-24 flex-col gap-2 whitespace-normal p-3 transition-transform hover:-translate-y-0.5"
+              >
+                <HardDrive />
+                <span>Modo Pen Drive</span>
+                <span className="text-[11px] font-normal">Personalizado</span>
               </Button>
             </div>
-          )}
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => audioInput.current?.click()}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (!busy) onAudio(event.dataTransfer.files[0]);
-            }}
-            className="mt-5 flex h-auto w-full flex-col gap-2 whitespace-normal rounded-2xl border-2 border-dashed border-border p-8 text-muted-foreground"
-          >
-            <Upload />
-            {file ? (
-              <span className="max-w-full break-all text-foreground">{file.name}</span>
-            ) : (
-              <span>Ou arraste / clique para enviar um MP3</span>
-            )}
-          </Button>
-          <input
-            ref={audioInput}
-            aria-label="Enviar MP3"
-            type="file"
-            accept="audio/mpeg,.mp3"
-            hidden
-            onChange={(event) => {
-              onAudio(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-          <fieldset disabled={busy} className="mt-6 min-w-0">
-            <legend className="mb-2 text-sm font-semibold">Modo de aplicação</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {MODES.map(({ value, label, Icon }) => (
-                <Button
-                  key={value}
-                  variant={mode === value ? "default" : "outline"}
-                  className="h-auto min-h-11 whitespace-normal"
-                  aria-pressed={mode === value}
-                  onClick={() => {
-                    setMode(value);
-                    setMsg(null);
-                  }}
-                >
-                  <Icon />
-                  {label}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset disabled={busy} className="mt-6 grid min-w-0 gap-6 md:grid-cols-[1fr_220px]">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="min-w-0 text-sm">
-                Título
-                <input
-                  className={`${input} mt-1`}
-                  disabled={!applyName || !!selected.length}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder={selected.length ? "Título de cada música" : "Título da música"}
-                />
-              </label>
-              <label className="min-w-0 text-sm">
-                Artista
-                <input
-                  className={`${input} mt-1`}
-                  disabled={!applyName || !!selected.length}
-                  value={artist}
-                  onChange={(event) => setArtist(event.target.value)}
-                  placeholder={selected.length ? "Artista de cada música" : "Artista"}
-                />
-              </label>
-              <label className="min-w-0 text-sm">
-                Prefixo do arquivo
-                <input
-                  className={`${input} mt-1`}
-                  disabled={!applyName}
-                  value={prefix}
-                  onChange={(event) => setPrefix(event.target.value)}
-                  placeholder="Prévia, DJ Fulano, CD Verão..."
-                />
-              </label>
-              <label className="min-w-0 text-sm">
-                Álbum / CD
-                <input
-                  className={`${input} mt-1`}
-                  disabled={!applyName || !!selected.length}
-                  value={album}
-                  onChange={(event) => setAlbum(event.target.value)}
-                  placeholder="Álbum original"
-                />
-              </label>
-              <div className="text-sm text-muted-foreground sm:col-span-2">
-                Formato: MP3 · Qualidade original do arquivo
-              </div>
-            </div>
-            <label
-              className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-border bg-muted text-sm text-muted-foreground ${!applyCover ? "opacity-40" : ""}`}
-            >
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt="Capa personalizada"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <>
-                  <ImagePlus className="h-6 w-6" />
-                  Foto / capa
-                </>
-              )}
-              <input
-                aria-label="Enviar capa"
-                type="file"
-                accept="image/png,image/jpeg"
-                disabled={!applyCover}
-                hidden
-                onChange={(event) => {
-                  onLogo(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
+            {path === "custom" ? (
+              <Personalization
+                settings={settings}
+                onChange={changeSettings}
+                logoUrl={logoUrl}
+                busy={busy}
+                count={selected.length}
+                onApply={applyAll}
               />
-            </label>
-          </fieldset>
-          <div className="mt-6 break-words rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            Nome final: <span className="font-semibold text-foreground">{finalName}</span>
-            {selected.length > 1 && (
-              <span className="mt-1 block">{selected.length} arquivos MP3 em um ZIP</span>
+            ) : (
+              <div className="mb-6 flex items-start gap-3 text-sm text-muted-foreground">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <p>Título, capa e áudio preservados como recebidos da fonte.</p>
+              </div>
             )}
-          </div>
-          <Button
-            onClick={() => void download()}
-            disabled={busy || searching}
-            className="mt-5 h-auto w-full whitespace-normal py-4 font-display font-semibold"
-          >
-            {busy ? <LoaderCircle className="animate-spin" /> : <Download />}
-            {selected.length > 1 ? `Baixar ${selected.length} músicas (ZIP)` : "Baixar MP3"}
-          </Button>
-          {busy && (
+            {path === "custom" && selected[0] && (
+              <div className="my-5 border-y border-border py-4">
+                <p className="mb-2 text-xs text-muted-foreground">Prévia do nome · Faixa 01</p>
+                <p className="break-words text-sm font-medium text-primary">
+                  {outputName(selected[0], settings)}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {allApplied && !dirty
+                    ? "Personalização aplicada à seleção"
+                    : "Personalização ainda não aplicada"}
+                </p>
+              </div>
+            )}
+            <fieldset disabled={busy} className="mt-6 space-y-2 border-t border-border pt-5">
+              <legend className="mb-3 text-sm font-semibold">Exportação</legend>
+              <Button
+                variant={exportMode === "zip" ? "secondary" : "outline"}
+                aria-pressed={exportMode === "zip"}
+                className="h-auto w-full justify-start whitespace-normal px-3 py-3 text-left"
+                onClick={() => setExportMode("zip")}
+              >
+                <FolderArchive className="text-primary" />
+                <span>
+                  Baixar em ZIP
+                  <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                    Recomendado para PC e Pen Drive
+                  </span>
+                </span>
+                {exportMode === "zip" && <Check className="ml-auto" />}
+              </Button>
+              <Button
+                variant={exportMode === "individual" ? "secondary" : "outline"}
+                aria-pressed={exportMode === "individual"}
+                className="h-auto w-full justify-start whitespace-normal px-3 py-3 text-left"
+                onClick={() => setExportMode("individual")}
+              >
+                <Download className="text-primary" />
+                <span>
+                  Baixar Faixas Individuais
+                  <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                    Fila sequencial
+                  </span>
+                </span>
+                {exportMode === "individual" && <Check className="ml-auto" />}
+              </Button>
+            </fieldset>
+            {shouldSuggestZip(mobile, selected.length) && (
+              <p
+                role="status"
+                className="mt-4 border-l-2 border-primary pl-3 text-xs leading-relaxed text-muted-foreground"
+              >
+                Mais de 15 músicas no celular: recomendamos ZIP para evitar travamentos e muitos
+                downloads separados.
+              </p>
+            )}
+            {exportMode === "individual" && selected.length > 1 && (
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                Seu navegador pode pedir permissão para vários downloads. Se bloquear a fila,
+                escolha ZIP.
+              </p>
+            )}
+            <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+              <span>{selected.length} faixa(s)</span>
+              <span>MP3 · Original</span>
+            </div>
             <Button
-              variant="outline"
-              className="mt-3 w-full"
-              onClick={() => downloadController.current?.abort()}
+              className="mt-4 h-auto min-h-12 w-full whitespace-normal px-3 py-3"
+              disabled={
+                busy ||
+                searching ||
+                importing ||
+                !selected.length ||
+                (path === "custom" && (!allApplied || dirty))
+              }
+              onClick={() => void download()}
             >
-              <X />
-              Cancelar
+              {busy ? <LoaderCircle className="animate-spin" /> : <Download />}
+              {busy ? "Baixando…" : path === "quick" ? "Download Rápido" : "Baixar Personalizadas"}
+              {!busy && selected.length > 0 && <span>({selected.length})</span>}
             </Button>
-          )}
-          {msg && (
-            <p role="status" className="mt-4 break-words text-center text-sm text-muted-foreground">
-              {msg}
-            </p>
-          )}
+            {progress && (
+              <div role="status" className="mt-4">
+                <p className="text-sm font-medium">
+                  Baixando {progress.current} de {progress.total}…
+                </p>
+                <progress
+                  aria-label="Progresso do lote"
+                  max={progress.total}
+                  value={progress.current}
+                  className="sf-progress mt-2 h-1.5 w-full"
+                />
+                <p className="mt-2 break-words text-xs text-muted-foreground">{progress.title}</p>
+              </div>
+            )}
+            {busy && (
+              <Button
+                variant="outline"
+                className="mt-3 w-full"
+                onClick={() => downloadController.current?.abort()}
+              >
+                <X />
+                Cancelar fila
+              </Button>
+            )}
+            {message && (
+              <p
+                role="status"
+                className="mt-4 break-words text-sm leading-relaxed text-muted-foreground"
+              >
+                {message}
+              </p>
+            )}
+          </aside>
         </div>
       </div>
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-muted-foreground md:px-10">
+          <span>
+            SoundFoundry <span className="mx-2 text-primary">/</span> Prepare Your Sound.
+          </span>
+          <span>A Source Foundry Product</span>
+        </div>
+      </footer>
     </main>
   );
 }

@@ -81,22 +81,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BeatGrab — Baixe MP3 com capa e prefixo" },
-      { name: "description", content: "Baixe músicas em MP3 com prefixo automático e sua logo como capa nas tags ID3." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "BeatGrab — Baixe MP3 com capa e prefixo" },
-      { property: "og:description", content: "Baixe músicas em MP3 com prefixo automático e sua logo como capa nas tags ID3." },
+      { title: "SoundFoundry — Prepare Your Sound." },
+      {
+        name: "description",
+        content:
+          "SoundFoundry, a Source Foundry product. Prepare seu repertório em MP3 com capa, prefixo e numeração.",
+      },
+      { name: "author", content: "Source Foundry" },
+      { property: "og:title", content: "SoundFoundry — Prepare Your Sound." },
+      {
+        property: "og:description",
+        content:
+          "SoundFoundry, a Source Foundry product. Prepare seu repertório em MP3 com capa, prefixo e numeração.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Unbounded:wght@600;800&display=swap" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap",
+      },
+      { rel: "icon", href: "/soundfoundry-mark.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -107,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>

@@ -2,3 +2,10 @@
 - [x] Connect real Internet Archive music search with results and multiple selection.
 - [x] Add prefix-only, cover-only, and combined download modes, preserving untouched title/cover.
 - [x] Verify search and single/batch downloads with tests and the live screen.
+- [x] Rebrand as SoundFoundry with champagne/onyx styling.
+- [x] Add quick original downloads and optional Pen Drive batch customization with numbering.
+- [x] Add ZIP and individual export queues, progress and mobile batch warning.
+- [x] Add track durations, preview controls and multi-link YouTube input.
+- [x] Prepare a replaceable YouTube provider interface and validate pasted links; use Internet Archive until a service is contracted (user-approved fallback).
+- [ ] Connect live YouTube search/conversion (blocked: no contracted service or credentials; user approved deferral).
+- [x] Verify requested flows and regression tests.
