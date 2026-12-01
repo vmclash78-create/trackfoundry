@@ -31,8 +31,9 @@ use the editor.
 # AGENTS
 
 - ID3 tagging (prefix, cover) runs in the browser via browser-id3-writer in src/lib/tagger.ts; why: no server audio processing needed and Workers cannot run ffmpeg.
-- Internet Archive search, metadata and MP3 fetching run directly in the browser with CORS; why: this public downloadable catalog needs neither private keys nor server processing. YouTube links still require a separate conversion provider.
+- Public music APIs run directly in the browser with CORS; why: no private keys or server processing are needed, and API/CORS availability must fail honestly without silently substituting another catalog.
 - Download modes use music-metadata to retain the original title and cover when untouched, with fflate ZIPs for multi-selection; why: ID3Writer replaces tags and browsers may block multiple separate downloads.
 - Export orchestration lives in src/lib/downloads.ts; quick mode preserves source bytes, customized mode uses an applied batch snapshot, and individual downloads are paced to avoid browser bursts.
-- YouTube integration is isolated behind the typed adapter in src/lib/music-catalog.ts; keep it unavailable until a real provider is connected and keep future private credentials server-side.
+- YouTube integration uses a typed Invidious adapter with official-directory discovery, bounded requests and documented-instance fallbacks; why: volunteer APIs change availability and successful metadata does not guarantee accessible audio. Future private credentials remain server-side.
+- YouTube streams are resolved immediately before export and encoded to MP3 via Web Audio and a LAME web worker; why: expiring AAC/Opus URLs are not MP3s, and audio encoding must not block the interface or depend on Node/ffmpeg server processes. Existing MP3 quick exports remain untouched.
 - Local MP3 metadata and previews are read in the browser; object URLs are revoked on unmount to avoid leaking resources.

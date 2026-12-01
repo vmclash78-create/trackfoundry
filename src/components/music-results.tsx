@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, LoaderCircle, Music2, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { MusicTrack } from "@/lib/music-search";
+import { formatDuration } from "@/lib/invidious";
 
 export function MusicResults({
   tracks,
@@ -31,9 +32,38 @@ export function MusicResults({
 }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ id: string; url: string } | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
-  const formatTime = (seconds: number) =>
-    `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  useEffect(() => {
+    setPreview(null);
+    setAudioError(null);
+    const track = tracks.find((item) => item.id === playing);
+    if (!track) return;
+    if (!track.youtubeId) {
+      setPreview({ id: track.id, url: track.url });
+      return;
+    }
+    const abort = new AbortController();
+    let ownedUrl: string | null = null;
+    void import("@/lib/youtube-audio")
+      .then(async ({ youtubePreview }) => {
+        if (!track.youtubeId) return;
+        const url = await youtubePreview(track.youtubeId, abort.signal);
+        if (abort.signal.aborted) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        ownedUrl = url;
+        setPreview({ id: track.id, url });
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setAudioError(track.id);
+      });
+    return () => {
+      abort.abort();
+      if (ownedUrl) URL.revokeObjectURL(ownedUrl);
+    };
+  }, [playing, tracks]);
   return (
     <section aria-label="Resultados da busca" className="mt-6 border-t border-border py-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -62,7 +92,9 @@ export function MusicResults({
               disabled={busy}
               onCheckedChange={() => onToggle(track)}
             />
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
+            <div
+              className={`relative h-14 shrink-0 overflow-hidden rounded-md bg-muted ${track.youtubeId ? "w-20 sm:w-24" : "w-14"}`}
+            >
               <Music2 className="absolute inset-4 h-6 w-6 text-muted-foreground" />
               {((names.has(track.id) && coverUrl) || track.imageUrl) && (
                 <img
@@ -80,7 +112,7 @@ export function MusicResults({
               <h3 className="break-words text-sm font-semibold">{track.title}</h3>
               <p className="break-words text-xs text-muted-foreground">
                 {track.artist || track.album || "Arquivo local"}
-                {track.duration !== undefined && <span> · {formatTime(track.duration)}</span>}
+                {track.duration !== undefined && <span> · {formatDuration(track.duration)}</span>}
               </p>
               {names.has(track.id) && (
                 <p className="mt-1 break-words text-xs text-primary">{names.get(track.id)}</p>
@@ -114,13 +146,21 @@ export function MusicResults({
                   Baixar
                 </Button>
               </div>
-              {playing === track.id && (
+              {playing === track.id && !preview && audioError !== track.id && (
+                <p
+                  role="status"
+                  className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
+                >
+                  <LoaderCircle className="h-3 w-3 animate-spin" /> Carregando áudio…
+                </p>
+              )}
+              {playing === track.id && preview?.id === track.id && (
                 <audio
                   ref={audio}
                   aria-label={`Ouvir ${track.title}`}
                   controls
                   autoPlay
-                  src={track.url}
+                  src={preview.url}
                   onEnded={() => setPlaying(null)}
                   onError={() => setAudioError(track.id)}
                   className="mt-2 h-8 w-full max-w-sm"
@@ -128,7 +168,7 @@ export function MusicResults({
               )}
               {audioError === track.id && (
                 <p role="status" className="mt-2 text-xs text-destructive">
-                  Prévia indisponível. Tente novamente ou abra a fonte.
+                  A fonte bloqueou o áudio ou está indisponível. Tente novamente ou abra o YouTube.
                 </p>
               )}
             </div>

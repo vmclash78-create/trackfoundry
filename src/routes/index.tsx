@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Archive,
+  Youtube,
   ArrowDownToLine,
   Check,
   Disc3,
@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MusicResults } from "@/components/music-results";
 import { Personalization } from "@/components/personalization";
-import { archiveProvider, getYoutubeProvider } from "@/lib/music-catalog";
+import { getYoutubeProvider } from "@/lib/music-catalog";
 import type { MusicTrack } from "@/lib/music-search";
 import {
   exportTracks,
@@ -33,13 +33,13 @@ import { parseYoutubeLinks } from "@/lib/youtube-links";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SoundFoundry — Prepare Your Sound." },
+      { title: "TrackFoundry — Prepare Your Sound." },
       {
         name: "description",
         content:
-          "SoundFoundry, a Source Foundry product. Busque músicas, baixe MP3 originais ou prepare seu Pen Drive com prefixo, capa e numeração em lote.",
+          "TrackFoundry, a Source Foundry product. Busque músicas, baixe MP3 originais ou prepare seu Pen Drive com prefixo, capa e numeração em lote.",
       },
-      { property: "og:title", content: "SoundFoundry — Prepare Your Sound." },
+      { property: "og:title", content: "TrackFoundry — Prepare Your Sound." },
       {
         property: "og:description",
         content:
@@ -56,7 +56,7 @@ function Index() {
   const [tab, setTab] = useState<"search" | "link">("search");
   const [query, setQuery] = useState("");
   const [linksText, setLinksText] = useState("");
-  const [pendingLinks, setPendingLinks] = useState<string[]>([]);
+  const [failedLinks, setFailedLinks] = useState<string[]>([]);
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [selected, setSelected] = useState<MusicTrack[]>([]);
   const [path, setPath] = useState<"quick" | "custom">("quick");
@@ -130,23 +130,19 @@ function Index() {
   const search = async (more = false) => {
     if (tab === "link") {
       const parsed = parseYoutubeLinks(linksText);
-      setPendingLinks(parsed.links);
+      setFailedLinks([]);
       if (!parsed.links.length) {
         setSearchMessage("Cole pelo menos um link válido de vídeo do YouTube.");
-        return;
-      }
-      if (!provider) {
-        setSearchMessage(
-          `${parsed.links.length} link(s) validado(s). A importação do YouTube aguarda a conexão de um serviço de conversão.${parsed.invalid.length ? ` ${parsed.invalid.length} entrada(s) inválida(s) ignorada(s).` : ""} Pesquise no Internet Archive ou envie seus MP3s enquanto isso.`,
-        );
         return;
       }
       controller.current?.abort();
       const abort = new AbortController();
       controller.current = abort;
       setSearching(true);
+      setSearchMessage(null);
       try {
-        const imported = await provider.importLinks(parsed.links, abort.signal);
+        const result = await provider.importLinks(parsed.links, abort.signal);
+        const imported = result.tracks;
         if (abort.signal.aborted) return;
         setTracks((previous) => [
           ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
@@ -154,13 +150,17 @@ function Index() {
         setSelected((previous) => [
           ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
         ]);
-        setSearchMessage(`${imported.length} faixa(s) importada(s).`);
-        setPendingLinks([]);
+        setSearchMessage(
+          `${imported.length} faixa(s) importada(s).${result.failed.length ? ` ${result.failed.length} link(s) indisponível(is).` : ""}${parsed.invalid.length ? ` ${parsed.invalid.length} entrada(s) inválida(s) ignorada(s).` : ""}`,
+        );
+        setFailedLinks(result.failed);
       } catch (error) {
-        if (!abort.signal.aborted)
+        if (!abort.signal.aborted) {
+          setFailedLinks(parsed.links);
           setSearchMessage(
             error instanceof Error ? error.message : "Não foi possível importar os links.",
           );
+        }
       } finally {
         if (!abort.signal.aborted) setSearching(false);
       }
@@ -183,7 +183,7 @@ function Index() {
       searchedQuery.current = term;
     }
     try {
-      const result = await (provider || archiveProvider).search(term, nextPage, abort.signal);
+      const result = await provider.search(term, nextPage, abort.signal);
       if (abort.signal.aborted) return;
       setTracks((previous) => [
         ...new Map(
@@ -200,7 +200,7 @@ function Index() {
       else if (!result.tracks.length)
         setSearchMessage(
           result.hasMore
-            ? "Nenhum MP3 nesta página. Carregue mais resultados."
+            ? "Nenhum vídeo disponível nesta página. Carregue mais resultados."
             : "Nenhuma faixa encontrada. Tente outro nome ou artista.",
         );
     } catch (error) {
@@ -364,12 +364,12 @@ function Index() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 md:px-10">
           <a
             href="/"
-            aria-label="SoundFoundry — início"
+            aria-label="TrackFoundry — início"
             className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <img src="/soundfoundry-mark.svg" alt="" className="h-9 w-9 shrink-0" />
+            <img src="/trackfoundry-mark.svg" alt="" className="h-9 w-9 shrink-0" />
             <span className="text-lg font-semibold">
-              SoundFoundry
+              TrackFoundry
               <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
                 A Source Foundry Product
               </span>
@@ -377,21 +377,24 @@ function Index() {
           </a>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             <Disc3 className="h-4 w-4 text-primary" />
-            <span className="hidden sm:inline">MP3</span> Qualidade original
+            <span className="hidden sm:inline">MP3</span> Estúdio digital
           </span>
         </div>
       </header>
       <div className="mx-auto max-w-7xl px-5 pb-12 pt-9 md:px-10 md:pt-12">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-4xl leading-tight md:text-5xl">Prepare Your Sound.</h1>
+            <h1 className="font-display text-4xl font-semibold leading-tight md:text-5xl">
+              TrackFoundry
+            </h1>
+            <p className="mt-2 text-lg font-medium text-primary">Prepare Your Sound.</p>
             <p className="mt-3 text-sm text-muted-foreground">
               Seu repertório. Sua assinatura. Pronto para tocar.
             </p>
           </div>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Archive className="h-4 w-4 text-primary" />
-            {provider ? "YouTube" : "Catálogo Internet Archive"}
+            <Youtube className="h-4 w-4 text-primary" />
+            YouTube
           </span>
         </div>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
@@ -446,12 +449,12 @@ function Index() {
             >
               {tab === "search" ? (
                 <input
-                  aria-label="Link ou pesquisa"
+                  aria-label="Pesquisar no YouTube"
                   className="sf-input"
                   value={query}
                   disabled={busy || searching}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Nome da música ou artista"
+                  placeholder="Música, artista ou lançamento no YouTube"
                 />
               ) : (
                 <textarea
@@ -475,15 +478,12 @@ function Index() {
                 ) : (
                   <Link2 />
                 )}
-                {tab === "search" ? "Buscar" : "Validar links"}
+                {tab === "search" ? "Buscar" : "Importar links"}
               </Button>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              {tab === "search"
-                ? "MP3 na qualidade da fonte · Baixe apenas conteúdo autorizado."
-                : provider
-                  ? "Importação em lote de vídeos do YouTube."
-                  : "YouTube ainda não conectado · Busca e downloads disponíveis pelo Internet Archive ou seus MP3s."}
+              Baixe apenas conteúdo autorizado · YouTube → MP3 192 kbps · Sem aumento da qualidade
+              da fonte.
             </p>
             {searchMessage && (
               <p
@@ -493,10 +493,21 @@ function Index() {
                 {searchMessage}
               </p>
             )}
-            {tab === "link" && pendingLinks.length > 0 && (
+            {searchMessage && tab === "search" && !tracks.length && !searching && query.trim() && (
+              <Button asChild variant="outline" size="sm" className="mt-3">
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Youtube /> Abrir busca no YouTube
+                </a>
+              </Button>
+            )}
+            {tab === "link" && failedLinks.length > 0 && (
               <div className="mt-4 max-h-36 overflow-y-auto border-y border-border py-3">
-                <h3 className="mb-2 text-xs font-medium">Links validados · Aguardando conexão</h3>
-                {pendingLinks.map((link) => (
+                <h3 className="mb-2 text-xs font-medium">Links indisponíveis · Tente novamente</h3>
+                {failedLinks.map((link) => (
                   <p key={link} className="break-all py-1 text-xs text-muted-foreground">
                     {link}
                   </p>
@@ -607,7 +618,7 @@ function Index() {
               >
                 <Zap />
                 <span>Download Rápido</span>
-                <span className="text-[11px] font-normal">Original</span>
+                <span className="text-[11px] font-normal">Sem personalização</span>
               </Button>
               <Button
                 variant={path === "custom" ? "default" : "outline"}
@@ -636,7 +647,10 @@ function Index() {
             ) : (
               <div className="mb-6 flex items-start gap-3 text-sm text-muted-foreground">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <p>Título, capa e áudio preservados como recebidos da fonte.</p>
+                <p>
+                  MP3s enviados permanecem intactos. No YouTube, o áudio é convertido para MP3 com
+                  título e canal originais; a miniatura vira capa quando disponível.
+                </p>
               </div>
             )}
             {path === "custom" && selected[0] && (
@@ -702,7 +716,9 @@ function Index() {
             )}
             <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
               <span>{selected.length} faixa(s)</span>
-              <span>MP3 · Original</span>
+              <span>
+                {selected.some((track) => track.youtubeId) ? "MP3 · 192 kbps" : "MP3 · Original"}
+              </span>
             </div>
             <Button
               className="mt-4 h-auto min-h-12 w-full whitespace-normal px-3 py-3"
@@ -757,7 +773,7 @@ function Index() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-muted-foreground md:px-10">
           <span>
-            SoundFoundry <span className="mx-2 text-primary">/</span> Prepare Your Sound.
+            TrackFoundry <span className="mx-2 text-primary">/</span> Prepare Your Sound.
           </span>
           <span>A Source Foundry Product</span>
         </div>

@@ -51,13 +51,17 @@ export async function prepareTrack(
   signal.throwIfAborted();
   let audio: ArrayBuffer;
   if (track.file) audio = await track.file.arrayBuffer();
-  else {
+  else if (track.youtubeId) {
+    const { youtubeMp3 } = await import("@/lib/youtube-audio");
+    audio = await youtubeMp3(track, signal);
+  } else {
     const response = await fetch(track.url, { signal });
     if (!response.ok) throw new Error("Áudio indisponível na fonte.");
     audio = await response.arrayBuffer();
   }
   signal.throwIfAborted();
-  // Quick export preserves the downloaded source byte-for-byte, including existing ID3 tags.
+  // Existing MP3s stay byte-for-byte original. YouTube audio is converted to actual
+  // MP3 first, retaining its original video title/channel and available thumbnail.
   if (!settings) return { blob: new Blob([audio], { type: "audio/mpeg" }), name: track.fileName };
   const cover = settings.cover ? await settings.cover.arrayBuffer() : undefined;
   return prepareMp3(audio, {
@@ -115,7 +119,7 @@ export async function exportTracks(options: {
     signal.throwIfAborted();
     saveFile(
       new Blob([new Uint8Array(bytes).buffer], { type: "application/zip" }),
-      "SoundFoundry - repertório.zip",
+      "TrackFoundry - repertório.zip",
     );
   }
   return { completed, failed };

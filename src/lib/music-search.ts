@@ -9,6 +9,7 @@ export interface MusicTrack {
   imageUrl: string;
   duration?: number;
   file?: File;
+  youtubeId?: string;
 }
 
 interface ArchiveFile {

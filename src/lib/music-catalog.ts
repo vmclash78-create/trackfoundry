@@ -1,4 +1,5 @@
 import { searchMusic, type MusicTrack } from "@/lib/music-search";
+import { getInvidiousClient } from "@/lib/invidious";
 
 export interface YouTubeProvider {
   search: (
@@ -10,13 +11,15 @@ export interface YouTubeProvider {
     hasMore: boolean;
     partial: boolean;
   }>;
-  importLinks: (links: string[], signal: AbortSignal) => Promise<MusicTrack[]>;
+  importLinks: (
+    links: string[],
+    signal: AbortSignal,
+  ) => Promise<{ tracks: MusicTrack[]; failed: string[] }>;
 }
 
-// Replace this adapter when a conversion service has been selected. Private service
-// credentials must stay in authenticated server functions, never in this module.
-export function getYoutubeProvider(): YouTubeProvider | null {
-  return null;
+// Public APIs need no credentials. A future private provider must stay server-side.
+export function getYoutubeProvider(): YouTubeProvider {
+  return getInvidiousClient();
 }
 
 export const archiveProvider = { search: searchMusic };

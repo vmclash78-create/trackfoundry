@@ -48,12 +48,12 @@ export function Personalization({
         ))}
       </div>
       <label className="block text-sm font-medium">
-        Prefixo do arquivo
+        Prefixo do DJ / gravador
         <input
           className="sf-input mt-2"
           value={settings.prefix}
           disabled={settings.mode === "cover"}
-          placeholder="[DJ Nome], Prévia, CD..."
+          placeholder="[DJ Nome], Gravador, Prévia, CD..."
           onChange={(event) => onChange({ ...settings, prefix: event.target.value })}
         />
       </label>

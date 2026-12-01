@@ -2,10 +2,13 @@
 - [x] Connect real Internet Archive music search with results and multiple selection.
 - [x] Add prefix-only, cover-only, and combined download modes, preserving untouched title/cover.
 - [x] Verify search and single/batch downloads with tests and the live screen.
-- [x] Rebrand as SoundFoundry with champagne/onyx styling.
+- [x] Rebrand as TrackFoundry with deep-black and cobalt/electric-blue studio styling; revise all visible text and metadata.
 - [x] Add quick original downloads and optional Pen Drive batch customization with numbering.
 - [x] Add ZIP and individual export queues, progress and mobile batch warning.
 - [x] Add track durations, preview controls and multi-link YouTube input.
 - [x] Prepare a replaceable YouTube provider interface and validate pasted links; use Internet Archive until a service is contracted (user-approved fallback).
-- [ ] Connect live YouTube search/conversion (blocked: no contracted service or credentials; user approved deferral).
+- [x] Implement public Invidious YouTube search with official-instance discovery, automatic fallback, real metadata and multiple-link imports.
+- [x] Implement available YouTube audio resolution and real browser MP3 conversion, preserving quick/custom, individual/ZIP flows.
+- [x] Verify local exports, automated regression tests, responsive presentation and honest public-instance failure states.
+- [ ] Verify successful live YouTube search, multi-link import and audio export: blocked by public instance API/CORS denial or unavailability in real browser requests.
 - [x] Verify requested flows and regression tests.
