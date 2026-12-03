@@ -83,7 +83,8 @@ export function MusicResults({
         {tracks.map((track) => (
           <article
             key={track.id}
-            className={`group flex items-start gap-3 border-b border-border py-4 transition-colors last:border-0 ${selected.some((item) => item.id === track.id) ? "bg-primary/5" : "hover:bg-muted/40"}`}
+            style={{ animationDelay: `${Math.min(tracks.indexOf(track) % 20, 10) * 40}ms` }}
+            className={`sf-row group flex items-start gap-3 border-b border-border py-4 transition-colors last:border-0 ${selected.some((item) => item.id === track.id) ? "bg-primary/5" : "hover:bg-muted/40"}`}
           >
             <Checkbox
               className="mt-5"

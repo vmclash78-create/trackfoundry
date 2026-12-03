@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MusicResults } from "@/components/music-results";
 import { Personalization } from "@/components/personalization";
+import { SelectedList } from "@/components/selected-list";
 import { getYoutubeProvider } from "@/lib/music-catalog";
 import type { MusicTrack } from "@/lib/music-search";
 import {
@@ -66,11 +67,7 @@ function Index() {
     prefix: "",
     numbered: false,
   });
-  const [applied, setApplied] = useState<{ settings: Customization; ids: Set<string> } | null>(
-    null,
-  );
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [appliedCoverUrl, setAppliedCoverUrl] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,6 +81,7 @@ function Index() {
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
   const [mobile, setMobile] = useState(false);
+  const [showAllNames, setShowAllNames] = useState(false);
   const searchedQuery = useRef("");
   const controller = useRef<AbortController | null>(null);
   const downloadController = useRef<AbortController | null>(null);
@@ -109,15 +107,6 @@ function Index() {
     setLogoUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [settings.cover]);
-  useEffect(() => {
-    if (!applied?.settings.cover || applied.settings.mode === "prefix") {
-      setAppliedCoverUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(applied.settings.cover);
-    setAppliedCoverUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [applied]);
   useEffect(
     () => () => {
       controller.current?.abort();
@@ -144,9 +133,6 @@ function Index() {
         const result = await provider.importLinks(parsed.links, abort.signal);
         const imported = result.tracks;
         if (abort.signal.aborted) return;
-        setTracks((previous) => [
-          ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
-        ]);
         setSelected((previous) => [
           ...new Map([...previous, ...imported].map((track) => [track.id, track])).values(),
         ]);
@@ -257,7 +243,6 @@ function Index() {
           failed.push(file.name);
         }
       }
-      setTracks((previous) => [...previous, ...imported]);
       setSelected((previous) => [...previous, ...imported]);
       setMessage(
         `${imported.length} MP3(s) adicionado(s).${failed.length ? ` Arquivos inválidos: ${failed.join(", ")}.` : ""}`,
@@ -292,27 +277,11 @@ function Index() {
     setSettings(next);
     setMessage(null);
   };
-  const applyAll = () => {
-    if (settings.mode !== "prefix" && !settings.cover) {
-      setMessage("Escolha uma capa ou selecione Só nome.");
-      return;
-    }
-    setApplied({ settings: { ...settings }, ids: new Set(selected.map((track) => track.id)) });
-    setMessage(`Personalização aplicada a ${selected.length} faixa(s).`);
-  };
-  const allApplied = !!applied && selected.every((track) => applied.ids.has(track.id));
-  const dirty =
-    !!applied &&
-    (applied.settings.mode !== settings.mode ||
-      applied.settings.prefix !== settings.prefix ||
-      applied.settings.numbered !== settings.numbered ||
-      applied.settings.cover !== settings.cover);
+  // Pen Drive settings apply live to every selected track; no separate "apply" step.
+  const missingCover = settings.mode !== "prefix" && !settings.cover;
   const names = new Map<string, string>();
-  if (path === "custom" && applied)
-    selected.forEach((track, index) => {
-      if (applied.ids.has(track.id))
-        names.set(track.id, outputName(track, applied.settings, index));
-    });
+  if (path === "custom")
+    selected.forEach((track, index) => names.set(track.id, outputName(track, settings, index)));
 
   const download = async (single?: MusicTrack) => {
     if (lock.current) return;
@@ -322,8 +291,8 @@ function Index() {
       return;
     }
     const customized = !single && path === "custom";
-    if (customized && (!allApplied || dirty || !applied)) {
-      setMessage("Aplique a personalização à seleção antes de baixar.");
+    if (customized && missingCover) {
+      setMessage("Escolha uma capa ou selecione Só nome.");
       return;
     }
     lock.current = true;
@@ -336,7 +305,7 @@ function Index() {
         tracks: sources,
         mode: single ? "individual" : exportMode,
         signal: abort.signal,
-        ...(customized && applied ? { settings: applied.settings } : {}),
+        ...(customized ? { settings: { ...settings } } : {}),
         onProgress: (current, total, title) => setProgress({ current, total, title }),
       });
       setMessage(
@@ -360,7 +329,7 @@ function Index() {
 
   return (
     <main className="min-h-screen bg-background font-sans text-foreground">
-      <header className="border-b border-border">
+      <header className="sf-fade border-b border-border/60">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 md:px-10">
           <a
             href="/"
@@ -368,7 +337,7 @@ function Index() {
             className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img src="/trackfoundry-mark.svg" alt="" className="h-9 w-9 shrink-0" />
-            <span className="text-lg font-semibold">
+            <span className="font-display text-xl font-semibold">
               TrackFoundry
               <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
                 A Source Foundry Product
@@ -381,14 +350,19 @@ function Index() {
           </span>
         </div>
       </header>
-      <div className="mx-auto max-w-7xl px-5 pb-12 pt-9 md:px-10 md:pt-12">
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+      <div className="mx-auto max-w-7xl px-5 pb-20 pt-14 md:px-10 md:pt-24">
+        <div className="sf-reveal mb-16 flex flex-wrap items-end justify-between gap-6 md:mb-24">
           <div>
-            <h1 className="font-display text-4xl font-semibold leading-tight md:text-5xl">
+            <p className="mb-5 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
+              Estúdio digital · MP3
+            </p>
+            <h1 className="font-display text-6xl font-light leading-[0.95] md:text-8xl">
               TrackFoundry
             </h1>
-            <p className="mt-2 text-lg font-medium text-primary">Prepare Your Sound.</p>
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-4 font-display text-2xl italic text-primary md:text-3xl">
+              Prepare Your Sound.
+            </p>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
               Seu repertório. Sua assinatura. Pronto para tocar.
             </p>
           </div>
@@ -397,10 +371,10 @@ function Index() {
             YouTube
           </span>
         </div>
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
-          <section aria-label="Repertório" className="min-w-0">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+          <section aria-label="Repertório" className="sf-reveal sf-delay-1 min-w-0">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">Repertório</h2>
+              <h2 className="font-display text-3xl font-medium">Repertório</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -535,7 +509,7 @@ function Index() {
                 onQuickDownload={(track) => void download(track)}
                 busy={busy || importing}
                 names={names}
-                coverUrl={path === "custom" ? appliedCoverUrl : null}
+                coverUrl={path === "custom" && settings.mode !== "prefix" ? logoUrl : null}
               />
             )}
             {!tracks.length && !searching && (
@@ -571,40 +545,37 @@ function Index() {
                 Carregar mais
               </Button>
             )}
+            <SelectedList
+              tracks={selected}
+              names={names}
+              busy={busy}
+              onRemove={toggle}
+              onClear={() => setSelected([])}
+            />
             {selected.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-sm">
-                <span className="font-medium">{selected.length} faixa(s) na seleção</span>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="lg:hidden"
-                    onClick={() =>
-                      sidebar.current?.scrollIntoView({
-                        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                          ? "instant"
-                          : "smooth",
-                        block: "start",
-                      })
-                    }
-                  >
-                    <ArrowDownToLine />
-                    Exportar
-                  </Button>
-                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setSelected([])}>
-                    <X />
-                    Limpar
-                  </Button>
-                </div>
-              </div>
+              <Button
+                variant="outline"
+                className="mt-4 w-full lg:hidden"
+                onClick={() =>
+                  sidebar.current?.scrollIntoView({
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "instant"
+                      : "smooth",
+                    block: "start",
+                  })
+                }
+              >
+                <ArrowDownToLine />
+                Exportar {selected.length} faixa(s)
+              </Button>
             )}
           </section>
           <aside
             ref={sidebar}
             aria-label="Preparar e baixar"
-            className="min-w-0 border-t border-border pt-6 lg:sticky lg:top-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+            className="sf-reveal sf-delay-2 min-w-0 border-t border-border pt-6 lg:sticky lg:top-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
           >
-            <h2 className="mb-5 text-lg font-semibold">Preparar e baixar</h2>
+            <h2 className="mb-6 font-display text-3xl font-medium">Preparar e baixar</h2>
             <div className="mb-6 grid grid-cols-2 gap-2">
               <Button
                 variant={path === "quick" ? "default" : "outline"}
@@ -641,8 +612,6 @@ function Index() {
                 onChange={changeSettings}
                 logoUrl={logoUrl}
                 busy={busy}
-                count={selected.length}
-                onApply={applyAll}
               />
             ) : (
               <div className="mb-6 flex items-start gap-3 text-sm text-muted-foreground">
@@ -657,17 +626,39 @@ function Index() {
               <div className="my-5 border-y border-border py-4">
                 <p className="mb-2 text-xs text-muted-foreground">Prévia do nome · Faixa 01</p>
                 <p className="break-words text-sm font-medium text-primary">
-                  {outputName(selected[0], settings)}
+                  {outputName(selected[0], settings, 0)}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {allApplied && !dirty
-                    ? "Personalização aplicada à seleção"
-                    : "Personalização ainda não aplicada"}
+                {selected.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="mt-3 text-left text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-expanded={showAllNames}
+                      onClick={() => setShowAllNames((open) => !open)}
+                    >
+                      + {selected.length - 1} {selected.length - 1 === 1 ? "faixa seguirá" : "faixas seguirão"} este padrão ·{" "}
+                      <span className="text-primary">{showAllNames ? "Ocultar lista" : "Ver lista completa"}</span>
+                    </button>
+                    {showAllNames && (
+                      <ol className="sf-reveal mt-3 max-h-60 space-y-1.5 overflow-y-auto text-xs">
+                        {selected.map((track) => (
+                          <li key={track.id} className="break-words text-muted-foreground">
+                            {names.get(track.id)}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </>
+                )}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {missingCover
+                    ? "Envie uma capa para aplicar em todas as faixas."
+                    : `Aplicado automaticamente a ${selected.length} faixa(s).`}
                 </p>
               </div>
             )}
             <fieldset disabled={busy} className="mt-6 space-y-2 border-t border-border pt-5">
-              <legend className="mb-3 text-sm font-semibold">Exportação</legend>
+              <legend className="mb-3 font-display text-xl font-medium">Exportação</legend>
               <Button
                 variant={exportMode === "zip" ? "secondary" : "outline"}
                 aria-pressed={exportMode === "zip"}
@@ -727,7 +718,7 @@ function Index() {
                 searching ||
                 importing ||
                 !selected.length ||
-                (path === "custom" && (!allApplied || dirty))
+                (path === "custom" && missingCover)
               }
               onClick={() => void download()}
             >

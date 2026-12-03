@@ -12,3 +12,5 @@
 - [x] Verify local exports, automated regression tests, responsive presentation and honest public-instance failure states.
 - [ ] Verify successful live YouTube search, multi-link import and audio export: blocked by public instance API/CORS denial or unavailability in real browser requests.
 - [x] Verify requested flows and regression tests.
+- [x] Server-side YouTube search and real link import into a persistent selected list.
+- [x] Live Pen Drive settings (no Apply button), preview "+N faixas" with full list, editorial typography and animations.

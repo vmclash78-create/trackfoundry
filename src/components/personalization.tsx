@@ -14,19 +14,15 @@ export function Personalization({
   onChange,
   logoUrl,
   busy,
-  count,
-  onApply,
 }: {
   settings: Customization;
   onChange: (settings: Customization) => void;
   logoUrl: string | null;
   busy: boolean;
-  count: number;
-  onApply: () => void;
 }) {
   return (
     <fieldset disabled={busy} className="min-w-0 space-y-5">
-      <legend className="mb-3 text-sm font-semibold">Personalização</legend>
+      <legend className="mb-3 font-display text-xl font-medium">Personalização</legend>
       <div className="grid grid-cols-3 gap-1.5">
         {modes.map(({ value, label, Icon }) => (
           <Button
@@ -125,10 +121,6 @@ export function Personalization({
           )}
         </div>
       )}
-      <Button className="w-full" variant="secondary" disabled={!count} onClick={onApply}>
-        <Music2 />
-        {count > 1 ? "Aplicar a Todas" : "Aplicar à Faixa"}
-      </Button>
     </fieldset>
   );
 }
