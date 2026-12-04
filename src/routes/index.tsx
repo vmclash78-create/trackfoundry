@@ -339,7 +339,7 @@ function Index() {
             <img src="/trackfoundry-mark.svg" alt="" className="h-9 w-9 shrink-0" />
             <span className="font-display text-xl font-semibold">
               TrackFoundry
-              <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
+              <span className="mt-0.5 block font-sans text-[10px] font-normal text-muted-foreground">
                 A Source Foundry Product
               </span>
             </span>
@@ -350,19 +350,16 @@ function Index() {
           </span>
         </div>
       </header>
-      <div className="mx-auto max-w-7xl px-5 pb-20 pt-14 md:px-10 md:pt-24">
-        <div className="sf-reveal mb-16 flex flex-wrap items-end justify-between gap-6 md:mb-24">
-          <div>
-            <p className="mb-5 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-              Estúdio digital · MP3
-            </p>
-            <h1 className="font-display text-6xl font-light leading-[0.95] md:text-8xl">
+      <div className="mx-auto max-w-7xl px-5 pb-20 pt-10 md:px-10 md:pt-16">
+        <div className="sf-reveal mb-12 flex flex-wrap items-end justify-between gap-6 md:mb-16">
+          <div className="min-w-0">
+            <h1 className="font-display text-[34px] font-bold leading-[1.12] min-[375px]:text-[40px] sm:text-6xl md:text-7xl">
               TrackFoundry
             </h1>
-            <p className="mt-4 font-display text-2xl italic text-primary md:text-3xl">
+            <p className="mt-3 font-display text-xl font-medium text-primary md:text-2xl">
               Prepare Your Sound.
             </p>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
               Seu repertório. Sua assinatura. Pronto para tocar.
             </p>
           </div>
@@ -372,9 +369,9 @@ function Index() {
           </span>
         </div>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
-          <section aria-label="Repertório" className="sf-reveal sf-delay-1 min-w-0">
+          <section aria-label="Repertório" className="min-w-0">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="font-display text-3xl font-medium">Repertório</h2>
+              <h2 className="font-display text-2xl font-semibold">Repertório</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -397,10 +394,11 @@ function Index() {
                 event.target.value = "";
               }}
             />
-            <div className="mb-4 flex gap-1 border-b border-border pb-2">
+            <div className="mb-4 grid grid-cols-2 gap-1 border-b border-border pb-2 sm:flex">
               {(["search", "link"] as const).map((value) => (
                 <Button
                   key={value}
+                  className="h-auto min-h-10 min-w-0 whitespace-normal px-2 text-xs min-[375px]:text-sm sm:px-4"
                   variant={tab === value ? "secondary" : "ghost"}
                   disabled={busy || searching}
                   aria-pressed={tab === value}
@@ -573,9 +571,9 @@ function Index() {
           <aside
             ref={sidebar}
             aria-label="Preparar e baixar"
-            className="sf-reveal sf-delay-2 min-w-0 border-t border-border pt-6 lg:sticky lg:top-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+            className="min-w-0 border-t border-border pt-6 lg:sticky lg:top-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
           >
-            <h2 className="mb-6 font-display text-3xl font-medium">Preparar e baixar</h2>
+            <h2 className="mb-6 font-display text-2xl font-semibold">Preparar e baixar</h2>
             <div className="mb-6 grid grid-cols-2 gap-2">
               <Button
                 variant={path === "quick" ? "default" : "outline"}
@@ -658,7 +656,7 @@ function Index() {
               </div>
             )}
             <fieldset disabled={busy} className="mt-6 space-y-2 border-t border-border pt-5">
-              <legend className="mb-3 font-display text-xl font-medium">Exportação</legend>
+              <legend className="mb-3 font-display text-lg font-semibold">Exportação</legend>
               <Button
                 variant={exportMode === "zip" ? "secondary" : "outline"}
                 aria-pressed={exportMode === "zip"}
@@ -668,7 +666,7 @@ function Index() {
                 <FolderArchive className="text-primary" />
                 <span>
                   Baixar em ZIP
-                  <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
                     Recomendado para PC e Pen Drive
                   </span>
                 </span>
@@ -683,7 +681,7 @@ function Index() {
                 <Download className="text-primary" />
                 <span>
                   Baixar Faixas Individuais
-                  <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
                     Fila sequencial
                   </span>
                 </span>

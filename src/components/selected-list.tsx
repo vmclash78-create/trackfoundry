@@ -17,11 +17,10 @@ export function SelectedList({
   onClear: () => void;
 }) {
   return (
-    <section aria-label="Minha lista" className="sf-reveal mt-12 rounded-xl border border-border bg-card/60 p-5 md:p-7">
+    <section aria-label="Minha lista" className="mt-10 border-t border-border pt-6">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Escolhidas</p>
-          <h2 className="font-display text-3xl font-medium">Minha lista</h2>
+          <h2 className="font-display text-2xl font-semibold">Minha lista</h2>
         </div>
         {tracks.length > 0 && (
           <Button variant="ghost" size="sm" disabled={busy} onClick={onClear}>
@@ -41,7 +40,6 @@ export function SelectedList({
             <li
               key={track.id}
               className="sf-row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-3 last:border-0"
-              style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
             >
               <span className="w-6 text-right text-xs tabular-nums text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}

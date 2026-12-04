@@ -33,7 +33,7 @@ use the editor.
 - ID3 tagging (prefix, cover) runs in the browser via browser-id3-writer in src/lib/tagger.ts; why: no server audio processing needed and Workers cannot run ffmpeg.
 - YouTube search and link metadata run on the server (youtube.functions.ts: YouTube search endpoint + oEmbed); why: browsers get CORS/403 from public instances. Audio resolution still uses the Invidious adapter in the browser.
 - Selected tracks are one independent list (search, links, uploads); Pen Drive settings apply live to all selected tracks with no apply step.
-- Typography: Cormorant Garamond for headings, DM Sans for UI, slow reveal animations in styles.css (sf-reveal/sf-row).
+- Typography families use global CSS tokens loaded in the root head; motion uses only transform/opacity with reduced-motion support; why: consistent presentation without layout animation or font-loading drift.
 - Public music APIs run directly in the browser with CORS; why: no private keys or server processing are needed, and API/CORS availability must fail honestly without silently substituting another catalog.
 - Download modes use music-metadata to retain the original title and cover when untouched, with fflate ZIPs for multi-selection; why: ID3Writer replaces tags and browsers may block multiple separate downloads.
 - Export orchestration lives in src/lib/downloads.ts; quick mode preserves source bytes, customized mode uses an applied batch snapshot, and individual downloads are paced to avoid browser bursts.

@@ -22,7 +22,7 @@ export function Personalization({
 }) {
   return (
     <fieldset disabled={busy} className="min-w-0 space-y-5">
-      <legend className="mb-3 font-display text-xl font-medium">Personalização</legend>
+      <legend className="mb-3 font-display text-lg font-semibold">Personalização</legend>
       <div className="grid grid-cols-3 gap-1.5">
         {modes.map(({ value, label, Icon }) => (
           <Button
