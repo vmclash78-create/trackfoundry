@@ -1,4 +1,4 @@
-import { ListMusic, X } from "lucide-react";
+import { ListMusic, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MusicTrack } from "@/lib/music-search";
 import { formatDuration } from "@/lib/invidious";
@@ -9,12 +9,14 @@ export function SelectedList({
   busy,
   onRemove,
   onClear,
+  onPreview,
 }: {
   tracks: MusicTrack[];
   names: Map<string, string>;
   busy: boolean;
   onRemove: (track: MusicTrack) => void;
   onClear: () => void;
+  onPreview: (track: MusicTrack) => void;
 }) {
   return (
     <section aria-label="Minha lista" className="mt-10 border-t border-border pt-6">
@@ -55,6 +57,8 @@ export function SelectedList({
                   <p className="truncate text-xs text-primary">{names.get(track.id)}</p>
                 )}
               </div>
+              <div className="flex items-center">
+              <Button variant="ghost" size="icon" aria-label={`Ouvir prévia de ${track.title}`} title="Ouvir prévia" onClick={() => onPreview(track)}><Play /></Button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -64,6 +68,7 @@ export function SelectedList({
               >
                 <X />
               </Button>
+              </div>
             </li>
           ))}
         </ol>

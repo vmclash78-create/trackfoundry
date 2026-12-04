@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { MusicResults } from "@/components/music-results";
 import { Personalization } from "@/components/personalization";
 import { SelectedList } from "@/components/selected-list";
+import { PreviewPlayer } from "@/components/preview-player";
+import { SetCuration } from "@/components/set-curation";
 import { getYoutubeProvider } from "@/lib/music-catalog";
 import type { MusicTrack } from "@/lib/music-search";
 import {
@@ -60,6 +62,7 @@ function Index() {
   const [failedLinks, setFailedLinks] = useState<string[]>([]);
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [selected, setSelected] = useState<MusicTrack[]>([]);
+  const [previewTrack, setPreviewTrack] = useState<MusicTrack | null>(null);
   const [path, setPath] = useState<"quick" | "custom">("quick");
   const [exportMode, setExportMode] = useState<ExportMode>("zip");
   const [settings, setSettings] = useState<Customization>({
@@ -328,7 +331,7 @@ function Index() {
   };
 
   return (
-    <main className="min-h-screen bg-background font-sans text-foreground">
+    <main className={`min-h-screen bg-background font-sans text-foreground ${previewTrack ? previewTrack.youtubeId ? "pb-[300px]" : "pb-40" : ""}`}>
       <header className="sf-fade border-b border-border/60">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 md:px-10">
           <a
@@ -498,6 +501,7 @@ function Index() {
             {!!tracks.length && (
               <MusicResults
                 tracks={tracks}
+                onPreview={setPreviewTrack}
                 selected={selected}
                 onToggle={toggle}
                 onSelectAll={selectAll}
@@ -544,12 +548,19 @@ function Index() {
               </Button>
             )}
             <SelectedList
+              onPreview={setPreviewTrack}
               tracks={selected}
               names={names}
               busy={busy}
               onRemove={toggle}
               onClear={() => setSelected([])}
             />
+            <SetCuration tracks={selected} busy={busy || importing} onApply={(ordered) => {
+              setSelected(ordered);
+              setPath("custom");
+              setSettings((previous) => ({ ...previous, numbered: true }));
+              setMessage("Ordem aplicada ao Pen Drive. Numeração atualizada automaticamente.");
+            }} />
             {selected.length > 0 && (
               <Button
                 variant="outline"
@@ -767,6 +778,7 @@ function Index() {
           <span>A Source Foundry Product</span>
         </div>
       </footer>
+      {previewTrack && <PreviewPlayer key={previewTrack.id} track={previewTrack} onClose={() => setPreviewTrack(null)} />}
     </main>
   );
 }

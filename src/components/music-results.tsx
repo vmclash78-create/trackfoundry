@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, LoaderCircle, Music2, Pause, Play } from "lucide-react";
+import { Download, ExternalLink, LoaderCircle, Music2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { MusicTrack } from "@/lib/music-search";
@@ -17,6 +16,7 @@ export function MusicResults({
   busy,
   names,
   coverUrl,
+  onPreview,
 }: {
   tracks: MusicTrack[];
   selected: MusicTrack[];
@@ -29,41 +29,8 @@ export function MusicResults({
   busy: boolean;
   names: Map<string, string>;
   coverUrl: string | null;
+  onPreview: (track: MusicTrack) => void;
 }) {
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ id: string; url: string } | null>(null);
-  const audio = useRef<HTMLAudioElement>(null);
-  useEffect(() => {
-    setPreview(null);
-    setAudioError(null);
-    const track = tracks.find((item) => item.id === playing);
-    if (!track) return;
-    if (!track.youtubeId) {
-      setPreview({ id: track.id, url: track.url });
-      return;
-    }
-    const abort = new AbortController();
-    let ownedUrl: string | null = null;
-    void import("@/lib/youtube-audio")
-      .then(async ({ youtubePreview }) => {
-        if (!track.youtubeId) return;
-        const url = await youtubePreview(track.youtubeId, abort.signal);
-        if (abort.signal.aborted) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-        ownedUrl = url;
-        setPreview({ id: track.id, url });
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setAudioError(track.id);
-      });
-    return () => {
-      abort.abort();
-      if (ownedUrl) URL.revokeObjectURL(ownedUrl);
-    };
-  }, [playing, tracks]);
   return (
     <section aria-label="Resultados da busca" className="mt-6 border-t border-border py-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -124,16 +91,9 @@ export function MusicResults({
                   size="sm"
                   className="h-7 px-2 text-xs"
                   aria-label={`Ouvir prévia de ${track.title}`}
-                  onClick={() => {
-                    setAudioError(null);
-                    if (playing === track.id) {
-                      audio.current?.pause();
-                      setPlaying(null);
-                    } else setPlaying(track.id);
-                  }}
+                  onClick={() => onPreview(track)}
                 >
-                  {playing === track.id ? <Pause /> : <Play />}
-                  {playing === track.id ? "Pausar" : "Prévia"}
+                  <Play /> Prévia
                 </Button>
                 <Button
                   variant="ghost"
@@ -147,31 +107,6 @@ export function MusicResults({
                   Baixar
                 </Button>
               </div>
-              {playing === track.id && !preview && audioError !== track.id && (
-                <p
-                  role="status"
-                  className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
-                >
-                  <LoaderCircle className="h-3 w-3 animate-spin" /> Carregando áudio…
-                </p>
-              )}
-              {playing === track.id && preview?.id === track.id && (
-                <audio
-                  ref={audio}
-                  aria-label={`Ouvir ${track.title}`}
-                  controls
-                  autoPlay
-                  src={preview.url}
-                  onEnded={() => setPlaying(null)}
-                  onError={() => setAudioError(track.id)}
-                  className="mt-2 h-8 w-full max-w-sm"
-                />
-              )}
-              {audioError === track.id && (
-                <p role="status" className="mt-2 text-xs text-destructive">
-                  A fonte bloqueou o áudio ou está indisponível. Tente novamente ou abra o YouTube.
-                </p>
-              )}
             </div>
             {track.sourceUrl && (
               <Button asChild variant="ghost" size="icon">

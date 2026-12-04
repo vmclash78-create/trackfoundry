@@ -1,4 +1,7 @@
 # Tasks
+- [ ] Replace preview downloads with one fixed official YouTube/local MP3 player shared by search and selected list.
+- [ ] Add mood-based AI set ordering with review, explicit apply and safe preservation of selected tracks.
+- [ ] Verify player, AI ordering and existing export regressions.
 - [x] Replace delicate serif lettering with stronger studio typography, polish hierarchy and motion without changing music functions.
 - [x] Connect real Internet Archive music search with results and multiple selection.
 - [x] Add prefix-only, cover-only, and combined download modes, preserving untouched title/cover.
