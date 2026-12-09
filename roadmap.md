@@ -1,20 +1,7 @@
-# Tasks
-- [ ] Replace preview downloads with one fixed official YouTube/local MP3 player shared by search and selected list.
-- [ ] Add mood-based AI set ordering with review, explicit apply and safe preservation of selected tracks.
-- [ ] Verify player, AI ordering and existing export regressions.
-- [x] Replace delicate serif lettering with stronger studio typography, polish hierarchy and motion without changing music functions.
-- [x] Connect real Internet Archive music search with results and multiple selection.
-- [x] Add prefix-only, cover-only, and combined download modes, preserving untouched title/cover.
-- [x] Verify search and single/batch downloads with tests and the live screen.
-- [x] Rebrand as TrackFoundry with deep-black and cobalt/electric-blue studio styling; revise all visible text and metadata.
-- [x] Add quick original downloads and optional Pen Drive batch customization with numbering.
-- [x] Add ZIP and individual export queues, progress and mobile batch warning.
-- [x] Add track durations, preview controls and multi-link YouTube input.
-- [x] Prepare a replaceable YouTube provider interface and validate pasted links; use Internet Archive until a service is contracted (user-approved fallback).
-- [x] Implement public Invidious YouTube search with official-instance discovery, automatic fallback, real metadata and multiple-link imports.
-- [x] Implement available YouTube audio resolution and real browser MP3 conversion, preserving quick/custom, individual/ZIP flows.
-- [x] Verify local exports, automated regression tests, responsive presentation and honest public-instance failure states.
-- [ ] Verify successful live YouTube search, multi-link import and audio export: blocked by public instance API/CORS denial or unavailability in real browser requests.
-- [x] Verify requested flows and regression tests.
-- [x] Server-side YouTube search and real link import into a persistent selected list.
-- [x] Live Pen Drive settings (no Apply button), preview "+N faixas" with full list, editorial typography and animations.
+# Current tasks
+- [x] Add independent direct-download UI, validated audio/video requests and an authorized resolver adapter with honest errors.
+- [x] Remove DJ AI ordering from the app.
+- [x] Make the preview bar compact; official YouTube video mounts only while expanded.
+- [x] Verify mobile/desktop UI, list preservation, local MP3 download, YouTube import/preview layout and 37 regression tests.
+- [ ] Connect and verify live TikTok/Instagram/YouTube direct downloads — waiting on authorized resolver access and configuration.
+- [ ] Confirm actual YouTube playback and live audio export — not verified; external service availability remains a dependency.

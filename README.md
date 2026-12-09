@@ -2,6 +2,16 @@
 
 A Source Foundry Product. Search YouTube through public Invidious APIs, import multiple video links, or add local MP3s. Export tracks individually or as a ZIP, with optional DJ/recorder prefixes, track numbering and embedded cover art.
 
+## Independent direct downloads (integration pending)
+
+The separate Download direto area validates YouTube, TikTok and Instagram video links and requests MP3 or MP4 without modifying the Pen Drive list. It uses an authorized Cobalt-compatible instance, never the protected public Cobalt service without permission.
+
+Configure `MEDIA_RESOLVER_URL` with an HTTPS instance endpoint and, when required, `MEDIA_RESOLVER_KEY` with the instance owner's API key in Project Settings → Secrets. No provider is currently configured. The UI reports this honestly; no live social download is claimed. The resolver must support `alwaysProxy`, server-side processing, MP3/MP4 outputs and `/tunnel` URLs on its own origin. The tunnel endpoint must send a download-compatible Content-Disposition header; otherwise mobile users can save through the browser's share controls. Public/private account restrictions and service availability still apply.
+
+The existing Pen Drive area and selected tracks remain mounted when switching tools. DJ AI ordering has been removed. The compact preview expands the official YouTube player only on request; collapsing unmounts the video and stops it rather than playing an invisible embed.
+
+Verification in this update: 37 automated tests passed; mobile and desktop views, independent tool switching, explicit missing-provider errors, a real YouTube link import, preview expand/collapse and an actual local MP3 download were exercised. YouTube playback and live social audio/video downloads were not confirmed.
+
 ## YouTube availability
 
 Public instances are volunteer-operated and may disable their API, reject requests or omit browser CORS support. TrackFoundry discovers API/CORS-capable instances from the official directory, then retries documented instances automatically. If every instance fails, it reports the outage instead of displaying invented results or switching catalogs. The requested recent release cannot be guaranteed while those APIs are blocked.

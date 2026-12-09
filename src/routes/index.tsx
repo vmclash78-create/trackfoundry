@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -21,7 +22,7 @@ import { MusicResults } from "@/components/music-results";
 import { Personalization } from "@/components/personalization";
 import { SelectedList } from "@/components/selected-list";
 import { PreviewPlayer } from "@/components/preview-player";
-import { SetCuration } from "@/components/set-curation";
+import { DirectDownload } from "@/components/direct-download";
 import { getYoutubeProvider } from "@/lib/music-catalog";
 import type { MusicTrack } from "@/lib/music-search";
 import {
@@ -34,13 +35,14 @@ import {
 import { parseYoutubeLinks } from "@/lib/youtube-links";
 
 export const Route = createFileRoute("/")({
+  validateSearch: z.object({ area: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "TrackFoundry — Prepare Your Sound." },
       {
         name: "description",
         content:
-          "TrackFoundry, a Source Foundry product. Busque músicas, baixe MP3 originais ou prepare seu Pen Drive com prefixo, capa e numeração em lote.",
+          "TrackFoundry, a Source Foundry product. Prepare downloads de áudio e vídeo de links sociais ou organize seu Pen Drive com prefixo, capa e numeração em lote.",
       },
       { property: "og:title", content: "TrackFoundry — Prepare Your Sound." },
       {
@@ -56,6 +58,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { area } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const direct = area !== "repertoire";
   const [tab, setTab] = useState<"search" | "link">("search");
   const [query, setQuery] = useState("");
   const [linksText, setLinksText] = useState("");
@@ -331,7 +336,7 @@ function Index() {
   };
 
   return (
-    <main className={`min-h-screen bg-background font-sans text-foreground ${previewTrack ? previewTrack.youtubeId ? "pb-[300px]" : "pb-40" : ""}`}>
+    <main className={`min-h-screen bg-background font-sans text-foreground ${previewTrack ? "pb-28" : ""}`}>
       <header className="sf-fade border-b border-border/60">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 md:px-10">
           <a
@@ -363,14 +368,20 @@ function Index() {
               Prepare Your Sound.
             </p>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Seu repertório. Sua assinatura. Pronto para tocar.
+              Áudio e vídeo direto ao ponto. Seu repertório, do seu jeito.
             </p>
           </div>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             <Youtube className="h-4 w-4 text-primary" />
-            YouTube
+            YouTube · TikTok · Instagram
           </span>
         </div>
+        <nav aria-label="Ferramentas" className="mb-8 grid grid-cols-2 gap-2 border-b border-border pb-4 sm:flex">
+          <Button variant={direct ? "secondary" : "ghost"} aria-pressed={direct} className="h-auto min-h-11 whitespace-normal" onClick={() => void navigate({ search: (previous) => ({ ...previous, area: "direct" }) })}><Zap />Download direto</Button>
+          <Button variant={!direct ? "secondary" : "ghost"} aria-pressed={!direct} className="h-auto min-h-11 whitespace-normal" onClick={() => void navigate({ search: (previous) => ({ ...previous, area: "repertoire" }) })}><HardDrive />Repertório e Pen Drive</Button>
+        </nav>
+        <div hidden={!direct}><DirectDownload /></div>
+        <div hidden={direct}>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
           <section aria-label="Repertório" className="min-w-0">
             <div className="mb-5 flex items-center justify-between gap-3">
@@ -555,12 +566,6 @@ function Index() {
               onRemove={toggle}
               onClear={() => setSelected([])}
             />
-            <SetCuration tracks={selected} busy={busy || importing} onApply={(ordered) => {
-              setSelected(ordered);
-              setPath("custom");
-              setSettings((previous) => ({ ...previous, numbered: true }));
-              setMessage("Ordem aplicada ao Pen Drive. Numeração atualizada automaticamente.");
-            }} />
             {selected.length > 0 && (
               <Button
                 variant="outline"
@@ -768,6 +773,7 @@ function Index() {
               </p>
             )}
           </aside>
+        </div>
         </div>
       </div>
       <footer className="border-t border-border">
