@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { directMediaSchema, parseResolvedFile, requestClientDirectMedia, socialPlatform } from "@/lib/direct-media";
+import {
+  DIRECT_RESOLVER_DEFAULT_URL,
+  directMediaSchema,
+  parseResolvedFile,
+  requestClientDirectMedia,
+  sanitizeDirectMediaUrl,
+  socialPlatform,
+} from "@/lib/direct-media";
 import { resolveDirectMedia } from "@/lib/direct-media.server";
 
 const input = { url: "https://www.tiktok.com/@creator/video/123456789", format: "audio" as const };
@@ -12,41 +19,6 @@ describe("Independent social downloads", () => {
   });
   it("rejects lookalike domains, credentials, private hosts and non-video pages", () => {
     for (const url of ["https://tiktok.com.evil.test/@a/video/123", "https://127.0.0.1/video", "https://user:pass@www.instagram.com/reel/abc/", "http://youtu.be/abcdefghijk", "https://www.instagram.com/accounts/login/", "https://youtube.com/"]) expect(directMediaSchema.safeParse({ ...input, url }).success).toBe(false);
-  });
-  it("requests a same-resolver MP3 tunnel directly from the browser", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
-      status: "tunnel",
-      url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
-      filename: "Original.mp3",
-    })));
-    const file = await requestClientDirectMedia({ url: input.url, mode: "audio" }, fetcher);
-    expect(file.filename).toBe("Original.mp3");
-    expect(file.url).toContain("/tunnel?id=123");
-    const request = fetcher.mock.calls[0]?.[1];
-    expect(request?.method).toBe("POST");
-    expect(JSON.parse(String(request?.body))).toMatchObject({ url: input.url, downloadMode: "audio", audioFormat: "mp3" });
-  });
-  it("requests the selected MP4 quality for browser-side resolution", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
-      status: "tunnel",
-      url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=456",
-      filename: "Original.mp4",
-    })));
-    const file = await requestClientDirectMedia({ url: input.url, mode: "video", videoQuality: "1080" }, fetcher);
-    expect(file.filename).toBe("Original.mp4");
-    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({ downloadMode: "auto", videoQuality: "1080" });
-  });
-  it("rejects browser responses that point outside the configured resolver", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
-      status: "tunnel", url: "https://evil.test/tunnel?id=1", filename: "bad.mp3",
-    })));
-    await expect(requestClientDirectMedia({ url: input.url, mode: "audio" }, fetcher)).rejects.toThrow("Unsafe media URL");
-  });
-  it("rejects non-tunnel redirect and picker responses in the browser path", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
-      status: "redirect", url: "https://media.evil.test/file.mp3", filename: "file.mp3",
-    })));
-    await expect(requestClientDirectMedia({ url: input.url, mode: "audio" }, fetcher)).rejects.toThrow("Unsupported provider response");
   });
   it("reports missing provider instead of fabricating a download", async () => {
     const fetcher = vi.fn();
@@ -78,5 +50,96 @@ describe("Independent social downloads", () => {
     expect(denied.file).toBeNull(); expect(denied.error).toContain("autorizado");
     const picker = await resolveDirectMedia(input, { endpoint: "https://resolver.example/" }, vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "picker" }))));
     expect(picker.file).toBeNull(); expect(picker.error).toContain("não mudou");
+  });
+  it("sanitizes tracking parameters while preserving essential query params", () => {
+    expect(
+      sanitizeDirectMediaUrl(" https://www.instagram.com/reel/abc_123/?igsh=xyz&utm_source=ig_web_copy_link "),
+    ).toBe("https://www.instagram.com/reel/abc_123/");
+    expect(
+      sanitizeDirectMediaUrl("https://www.youtube.com/watch?v=abcdefghijk&utm_medium=social&fbclid=123"),
+    ).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+  });
+  it("resolves direct media directly from client for tunnel, redirect, stream and picker", async () => {
+    const tunnelFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "tunnel",
+          url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=1",
+          filename: "reel.mp4",
+        }),
+      ),
+    );
+    const tunnelResult = await requestClientDirectMedia(
+      { url: "https://www.instagram.com/reel/abc_123/?igsh=123", mode: "video" },
+      tunnelFetch,
+    );
+    expect(tunnelResult).toEqual({
+      url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=1",
+      filename: "reel.mp4",
+    });
+    expect(tunnelFetch).toHaveBeenCalledWith(
+      DIRECT_RESOLVER_DEFAULT_URL,
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          url: "https://www.instagram.com/reel/abc_123/",
+          videoQuality: "720",
+          downloadMode: "auto",
+        }),
+      }),
+    );
+
+    const redirectFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "redirect",
+          url: "https://cdn.example.com/audio.mp3",
+          filename: "track.mp3",
+        }),
+      ),
+    );
+    const redirectResult = await requestClientDirectMedia(
+      { url: "https://www.tiktok.com/@creator/video/123456789?utm_source=copy", mode: "audio" },
+      redirectFetch,
+    );
+    expect(redirectResult).toEqual({
+      url: "https://cdn.example.com/audio.mp3",
+      filename: "track.mp3",
+    });
+    expect(JSON.parse(String(redirectFetch.mock.calls[0]?.[1]?.body))).toEqual({
+      url: "https://www.tiktok.com/@creator/video/123456789",
+      downloadMode: "audio",
+      audioFormat: "mp3",
+    });
+
+    const pickerFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "picker",
+          picker: [{ url: "https://cdn.example.com/slide1.mp4" }],
+        }),
+      ),
+    );
+    const pickerResult = await requestClientDirectMedia(
+      { url: "https://www.instagram.com/reel/abc_123/", mode: "video" },
+      pickerFetch,
+    );
+    expect(pickerResult.url).toBe("https://cdn.example.com/slide1.mp4");
+    expect(pickerResult.filename).toMatch(/^media_\d+\.mp4$/);
+  });
+  it("throws descriptive errors for invalid or failed client resolver responses", async () => {
+    await expect(
+      requestClientDirectMedia(
+        { url: "https://www.instagram.com/reel/abc_123/", mode: "video" },
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ text: "Rate limited" }), { status: 429 })),
+      ),
+    ).rejects.toThrow("Rate limited");
+
+    await expect(
+      requestClientDirectMedia(
+        { url: "https://www.instagram.com/reel/abc_123/", mode: "video" },
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "redirect", url: "javascript:alert(1)" }))),
+      ),
+    ).rejects.toThrow("URL de mídia inválida");
   });
 });

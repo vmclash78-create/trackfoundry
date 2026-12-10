@@ -3,8 +3,26 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDownToLine, Film, Link2, LoaderCircle, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { directMediaSchema, requestClientDirectMedia, socialPlatform, type DirectMediaInput } from "@/lib/direct-media";
+import {
+  directMediaSchema,
+  requestClientDirectMedia,
+  socialPlatform,
+  type DirectMediaInput,
+  type DirectMediaResult,
+} from "@/lib/direct-media";
 import { previewDirectMediaFn, resolveDirectMediaFn } from "@/lib/direct-media.functions";
+
+function triggerDirectFileDownload(file: { url: string; filename: string }) {
+  const anchor = document.createElement("a");
+  anchor.href = file.url;
+  anchor.download = file.filename;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.referrerPolicy = "no-referrer";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
 
 export function DirectDownload() {
   const [url, setUrl] = useState("");
@@ -12,14 +30,20 @@ export function DirectDownload() {
   const [validation, setValidation] = useState<string | null>(null);
   const resolve = useServerFn(resolveDirectMediaFn);
   const result = useMutation({
-    mutationFn: async (data: DirectMediaInput) => {
+    mutationFn: async (data: DirectMediaInput): Promise<DirectMediaResult> => {
       try {
-        const file = await requestClientDirectMedia({ url: data.url, mode: data.format });
+        const file = await requestClientDirectMedia({
+          url: data.url,
+          mode: data.format,
+        });
         return { file, error: null };
       } catch {
-        // Some deployments block browser CORS or require server-side credentials.
-        // Keep the existing server function as a compatibility fallback.
         return resolve({ data });
+      }
+    },
+    onSuccess: (resolved) => {
+      if (resolved.file) {
+        triggerDirectFileDownload(resolved.file);
       }
     },
   });
@@ -60,7 +84,7 @@ export function DirectDownload() {
       <Button type="submit" disabled={result.isPending || !url.trim()} className="mt-5 h-12 w-full active:scale-[0.97]">{result.isPending ? <LoaderCircle className="animate-spin" /> : <ArrowDownToLine />}{result.isPending ? "Preparando arquivo…" : format === "video" ? "Preparar vídeo MP4" : "Preparar áudio MP3"}</Button>
     </form>
     {(validation || result.data?.error || result.isError) && <p role="alert" className="mt-5 border-l-2 border-primary pl-3 text-sm leading-relaxed text-muted-foreground">{validation || result.data?.error || "Não foi possível consultar o serviço. Tente novamente."}</p>}
-    {result.data?.file && <div className="sf-fade mt-6 border-y border-border py-5"><p className="break-words text-sm font-medium">{result.data.file.filename}</p><Button asChild className="mt-4 h-11 w-full"><a href={result.data.file.url} rel="noopener noreferrer" referrerPolicy="no-referrer"><ArrowDownToLine />Salvar arquivo</a></Button><p className="mt-3 text-xs text-muted-foreground">Se o arquivo abrir no celular, use Compartilhar → Salvar em Arquivos. O link é temporário.</p></div>}
+    {result.data?.file && <div className="sf-fade mt-6 border-y border-border py-5"><p className="break-words text-sm font-medium">{result.data.file.filename}</p><Button asChild className="mt-4 h-11 w-full"><a href={result.data.file.url} download={result.data.file.filename} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><ArrowDownToLine />Salvar arquivo</a></Button><p className="mt-3 text-xs text-muted-foreground">Se o arquivo abrir no celular, use Compartilhar → Salvar em Arquivos. O link é temporário.</p></div>}
     <p className="mt-6 text-xs leading-relaxed text-muted-foreground">Teste de integração: os downloads dependem de um serviço autorizado configurado. Não acessamos contas privadas nem garantimos remoção de marcas d’água.</p>
   </section>;
 }
