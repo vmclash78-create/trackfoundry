@@ -2,12 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DIRECT_RESOLVER_DEFAULT_URL,
   directMediaSchema,
+  isTunnelMediaUrl,
   parseResolvedFile,
   requestClientDirectMedia,
   sanitizeDirectMediaUrl,
   socialPlatform,
 } from "@/lib/direct-media";
 import { resolveDirectMedia } from "@/lib/direct-media.server";
+import { fetchMediaPreview } from "@/lib/media-preview.server";
 
 const input = { url: "https://www.tiktok.com/@creator/video/123456789", format: "audio" as const };
 describe("Independent social downloads", () => {
@@ -83,8 +85,15 @@ describe("Independent social downloads", () => {
         method: "POST",
         body: JSON.stringify({
           url: "https://www.instagram.com/reel/abc_123/",
-          videoQuality: "720",
           downloadMode: "auto",
+          audioFormat: "mp3",
+          audioBitrate: "128",
+          videoQuality: "720",
+          youtubeVideoCodec: "h264",
+          youtubeVideoContainer: "mp4",
+          allowH265: false,
+          alwaysProxy: true,
+          filenameStyle: "pretty",
         }),
       }),
     );
@@ -106,10 +115,11 @@ describe("Independent social downloads", () => {
       url: "https://cdn.example.com/audio.mp3",
       filename: "track.mp3",
     });
-    expect(JSON.parse(String(redirectFetch.mock.calls[0]?.[1]?.body))).toEqual({
+    expect(JSON.parse(String(redirectFetch.mock.calls[0]?.[1]?.body))).toMatchObject({
       url: "https://www.tiktok.com/@creator/video/123456789",
       downloadMode: "audio",
       audioFormat: "mp3",
+      alwaysProxy: true,
     });
 
     const pickerFetch = vi.fn().mockResolvedValue(
@@ -141,5 +151,32 @@ describe("Independent social downloads", () => {
         vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "redirect", url: "javascript:alert(1)" }))),
       ),
     ).rejects.toThrow("URL de mídia inválida");
+  });
+  it("extracts Instagram preview thumbnail, author and caption from embed HTML", async () => {
+    expect(isTunnelMediaUrl("https://trackfoundry-cobalt.onrender.com/tunnel?id=1")).toBe(true);
+    expect(isTunnelMediaUrl("https://scontent.cdninstagram.com/video.mp4")).toBe(false);
+
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response(
+        `<img class="EmbeddedMediaImage" src="https://cdn.instagram.com/thumb.jpg?a=1&amp;b=2" />
+         <span class="UsernameText">canal_teste</span>
+         <div class="Caption"><a class="CaptionUsername">canal_teste</a> Título do vídeo de teste</div>`,
+        { status: 200 },
+      ),
+    );
+    const preview = await fetchMediaPreview(
+      "https://www.instagram.com/reel/DgurgfKO7I0/?utm_source=ig_web_copy_link&igsh=abc",
+      fetcher,
+    );
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://www.instagram.com/reel/DgurgfKO7I0/embed/captioned/",
+      expect.any(Object),
+    );
+    expect(preview).toEqual({
+      platform: "Instagram",
+      title: "Título do vídeo de teste",
+      author: "canal_teste",
+      thumbnail: "https://cdn.instagram.com/thumb.jpg?a=1&b=2",
+    });
   });
 });

@@ -1,13 +1,71 @@
-import { socialPlatform } from "./direct-media";
+import { sanitizeDirectMediaUrl, socialPlatform } from "./direct-media";
 
 export type MediaPreview = { platform: string; title: string; author: string; thumbnail: string | null } | null;
 
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, "\"")
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
+async function fetchInstagramPreview(cleanUrl: string, request: typeof fetch): Promise<MediaPreview> {
+  const fallback = { platform: "Instagram", title: "Post do Instagram", author: "", thumbnail: null };
+  try {
+    const match = new URL(cleanUrl).pathname.match(/^\/(reel|reels|p)\/([\w-]+)\/?$/);
+    if (!match) return fallback;
+    const embedUrl = `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
+    const response = await request(embedUrl, {
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+    });
+    if (!response.ok) return fallback;
+    const html = await response.text();
+    const rawThumb =
+      html.match(/EmbeddedMediaImage[^>]+src="([^"]+)"/)?.[1] ||
+      html.match(/property="og:image"\s+content="([^"]+)"/)?.[1];
+    const decodedThumb = rawThumb ? decodeHtmlEntities(rawThumb) : "";
+    const thumbnail = decodedThumb.startsWith("https://") ? decodedThumb : null;
+
+    const rawAuthor = html.match(/class="UsernameText"[^>]*>([^<]+)</)?.[1];
+    const author = rawAuthor ? decodeHtmlEntities(rawAuthor).trim().slice(0, 120) : "";
+
+    const rawCaptionHtml = html.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    let title = "";
+    if (rawCaptionHtml) {
+      const cleanedHtml = rawCaptionHtml
+        .replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i, "")
+        .replace(/<span[^>]*class="CaptionComments"[^>]*>[\s\S]*?<\/span>/i, "");
+      title = decodeHtmlEntities(cleanedHtml.replace(/<[^>]+>/g, " "))
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 300);
+    }
+    if (!title) {
+      title = match[1] === "p" ? "Post do Instagram" : "Reel do Instagram";
+    }
+
+    return { platform: "Instagram", title, author, thumbnail };
+  } catch {
+    return fallback;
+  }
+}
+
 export async function fetchMediaPreview(url: string, request: typeof fetch = fetch): Promise<MediaPreview> {
-  const platform = socialPlatform(url);
+  const cleanUrl = sanitizeDirectMediaUrl(url);
+  const platform = socialPlatform(cleanUrl);
   if (!platform) return null;
-  const endpoint = platform === "YouTube" ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`
-    : platform === "TikTok" ? `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}` : null;
-  if (!endpoint) return { platform, title: "Post do Instagram", author: "", thumbnail: null };
+  if (platform === "Instagram") return fetchInstagramPreview(cleanUrl, request);
+  const endpoint =
+    platform === "YouTube"
+      ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(cleanUrl)}`
+      : `https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`;
   try {
     const response = await request(endpoint, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return { platform, title: `Vídeo do ${platform}`, author: "", thumbnail: null };

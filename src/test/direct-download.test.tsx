@@ -38,18 +38,23 @@ describe("DirectDownload client resolution and fallback", () => {
     vi.restoreAllMocks();
   });
 
-  it("calls Cobalt directly from the browser first and triggers download without hitting server fallback", async () => {
+  it("calls Cobalt directly from the browser and downloads tunnel MP4 without opening a secondary tab", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
-          status: "redirect",
-          url: "https://cdn.example.com/reel.mp4",
+          status: "tunnel",
+          url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
           filename: "reel.mp4",
         }),
         { status: 200 },
       ),
     );
-    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const clickedAnchors: Array<{ href: string; target: string; download: string }> = [];
+    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clickedAnchors.push({ href: this.href, target: this.target, download: this.download });
+    });
 
     renderDirectDownload();
 
@@ -65,8 +70,19 @@ describe("DirectDownload client resolution and fallback", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(serverResolveMock).not.toHaveBeenCalled();
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+    expect(clickedAnchors[0]).toEqual({
+      href: "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
+      target: "",
+      download: "reel.mp4",
+    });
+
     const saveLink = screen.getByRole("link", { name: /Salvar arquivo/i });
-    expect(saveLink).toHaveAttribute("href", "https://cdn.example.com/reel.mp4");
+    expect(saveLink).toHaveAttribute("href", "https://trackfoundry-cobalt.onrender.com/tunnel?id=123");
+    expect(saveLink).not.toHaveAttribute("target");
+    expect(document.querySelector("video")).toHaveAttribute(
+      "src",
+      "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
+    );
   });
 
   it("falls back to resolveDirectMediaFn when direct browser fetch fails", async () => {
@@ -99,5 +115,9 @@ describe("DirectDownload client resolution and fallback", () => {
       },
     });
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("audio")).toHaveAttribute(
+      "src",
+      "https://trackfoundry-cobalt.onrender.com/tunnel?id=99",
+    );
   });
 });

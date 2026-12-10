@@ -88,6 +88,14 @@ function assertSafeMediaUrl(rawUrl: string): string {
   return parsed.href;
 }
 
+export function isTunnelMediaUrl(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl).pathname === "/tunnel";
+  } catch {
+    return false;
+  }
+}
+
 export async function requestClientDirectMedia(
   params: ClientDirectDownloadParams,
   fetcher: typeof fetch = fetch,
@@ -102,9 +110,15 @@ export async function requestClientDirectMedia(
     },
     body: JSON.stringify({
       url: cleanUrl,
-      videoQuality: params.mode === "video" ? params.videoQuality || "720" : undefined,
       downloadMode: params.mode === "audio" ? "audio" : "auto",
-      audioFormat: params.mode === "audio" ? "mp3" : undefined,
+      audioFormat: "mp3",
+      audioBitrate: "128",
+      videoQuality: params.mode === "video" ? params.videoQuality || "720" : undefined,
+      youtubeVideoCodec: "h264",
+      youtubeVideoContainer: "mp4",
+      allowH265: false,
+      alwaysProxy: true,
+      filenameStyle: "pretty",
     }),
   });
 
