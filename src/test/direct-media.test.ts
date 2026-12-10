@@ -58,6 +58,9 @@ describe("Independent social downloads", () => {
       sanitizeDirectMediaUrl(" https://www.instagram.com/reel/abc_123/?igsh=xyz&utm_source=ig_web_copy_link "),
     ).toBe("https://www.instagram.com/reel/abc_123/");
     expect(
+      sanitizeDirectMediaUrl("https://www.tiktok.com/@br_viral_shop/video/7700982616572415252?is_from_webapp=1&sender_device=pc"),
+    ).toBe("https://www.tiktok.com/@br_viral_shop/video/7700982616572415252");
+    expect(
       sanitizeDirectMediaUrl("https://www.youtube.com/watch?v=abcdefghijk&utm_medium=social&fbclid=123"),
     ).toBe("https://www.youtube.com/watch?v=abcdefghijk");
   });
@@ -169,6 +172,44 @@ describe("Independent social downloads", () => {
       title: "Título do vídeo de teste",
       author: "canal_teste",
       thumbnail: "https://cdn.instagram.com/thumb.jpg?a=1&b=2",
+    });
+  });
+  it("falls back to TikTok page hydration metadata when oEmbed omits thumbnail and title", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ version: "1.0", type: "video", html: "<iframe />" }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({
+            __DEFAULT_SCOPE__: {
+              "webapp.video-detail": {
+                itemInfo: {
+                  itemStruct: {
+                    desc: "Vídeo TikTok de teste",
+                    author: { nickname: "BR viral shop", uniqueId: "br_viral_shop" },
+                    video: { cover: "https://p16-common-sign.tiktokcdn.com/cover.jpg" },
+                  },
+                },
+              },
+            },
+          })}</script>`,
+          { status: 200 },
+        ),
+      );
+
+    const preview = await fetchMediaPreview(
+      "https://www.tiktok.com/@br_viral_shop/video/7700982616572415252?is_from_webapp=1&sender_device=pc",
+      fetcher,
+    );
+    expect(preview).toEqual({
+      platform: "TikTok",
+      title: "Vídeo TikTok de teste",
+      author: "BR viral shop",
+      thumbnail: "https://p16-common-sign.tiktokcdn.com/cover.jpg",
     });
   });
 });

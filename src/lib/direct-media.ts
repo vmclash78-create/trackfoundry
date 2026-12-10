@@ -56,13 +56,27 @@ type CobaltDirectPayload = {
   picker?: Array<{ url?: string }>;
 };
 
+const TRACKING_QUERY_PARAMS = new Set([
+  "igsh",
+  "fbclid",
+  "is_from_webapp",
+  "sender_device",
+  "_r",
+  "_t",
+  "u_code",
+  "web_id",
+  "share_app_id",
+  "share_item_id",
+  "tt_from",
+]);
+
 export function sanitizeDirectMediaUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   try {
     const parsed = new URL(trimmed);
     for (const key of [...parsed.searchParams.keys()]) {
       const lower = key.toLowerCase();
-      if (lower === "igsh" || lower === "fbclid" || lower.startsWith("utm_")) {
+      if (TRACKING_QUERY_PARAMS.has(lower) || lower.startsWith("utm_")) {
         parsed.searchParams.delete(key);
       }
     }
@@ -99,11 +113,13 @@ export function isTunnelMediaUrl(rawUrl: string): boolean {
 export async function requestClientDirectMedia(
   params: ClientDirectDownloadParams,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<{ url: string; filename: string }> {
   const cleanUrl = sanitizeDirectMediaUrl(params.url);
 
   const response = await fetcher(DIRECT_RESOLVER_DEFAULT_URL, {
     method: "POST",
+    ...(signal ? { signal } : {}),
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
