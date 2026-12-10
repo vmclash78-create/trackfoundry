@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDownToLine, Film, Link2, LoaderCircle, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { directMediaSchema, socialPlatform, type DirectMediaInput } from "@/lib/direct-media";
+import { directMediaSchema, requestClientDirectMedia, socialPlatform, type DirectMediaInput } from "@/lib/direct-media";
 import { previewDirectMediaFn, resolveDirectMediaFn } from "@/lib/direct-media.functions";
 
 export function DirectDownload() {
@@ -11,7 +11,18 @@ export function DirectDownload() {
   const [format, setFormat] = useState<DirectMediaInput["format"]>("video");
   const [validation, setValidation] = useState<string | null>(null);
   const resolve = useServerFn(resolveDirectMediaFn);
-  const result = useMutation({ mutationFn: (data: DirectMediaInput) => resolve({ data }) });
+  const result = useMutation({
+    mutationFn: async (data: DirectMediaInput) => {
+      try {
+        const file = await requestClientDirectMedia({ url: data.url, mode: data.format });
+        return { file, error: null };
+      } catch {
+        // Some deployments block browser CORS or require server-side credentials.
+        // Keep the existing server function as a compatibility fallback.
+        return resolve({ data });
+      }
+    },
+  });
   const platform = socialPlatform(url.trim());
   const fetchPreview = useServerFn(previewDirectMediaFn);
   const preview = useMutation({ mutationFn: (link: string) => fetchPreview({ data: { url: link } }) });
