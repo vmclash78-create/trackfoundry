@@ -5,7 +5,7 @@ export const resolveDirectMediaFn = createServerFn({ method: "POST" })
   .inputValidator(directMediaSchema)
   .handler(async ({ data }) => {
     const { resolveDirectMedia } = await import("./direct-media.server");
-    const endpoint = process.env["MEDIA_RESOLVER_URL"];
+    const endpoint = process.env["DIRECT_RESOLVER_URL"] || process.env["MEDIA_RESOLVER_URL"] || "https://trackfoundry-cobalt.onrender.com/";
     const key = process.env["MEDIA_RESOLVER_KEY"];
     return resolveDirectMedia(data, { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) });
   });
