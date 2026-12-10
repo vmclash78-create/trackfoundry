@@ -38,7 +38,15 @@ describe("DirectDownload client resolution and fallback", () => {
     vi.restoreAllMocks();
   });
 
-  it("downloads resolved MP4 as a local blob URL without opening a secondary tab or duplicate preview", async () => {
+  it("prepares MP4 into a single playable preview card and hides the prepare button until reset", async () => {
+    serverPreviewMock.mockResolvedValue({
+      preview: {
+        platform: "Instagram",
+        title: "Reel de teste",
+        author: "falabrasil",
+        thumbnail: "https://cdn.instagram.com/thumb.jpg",
+      },
+    });
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -62,19 +70,18 @@ describe("DirectDownload client resolution and fallback", () => {
       .spyOn(URL, "createObjectURL")
       .mockReturnValue("blob:https://trackfoundry.pages.dev/fake-mp4-blob");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-
-    const clickedAnchors: Array<{ href: string; target: string; download: string }> = [];
-    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      clickedAnchors.push({ href: this.href, target: this.target, download: this.download });
-    });
+    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     renderDirectDownload();
 
     fireEvent.change(screen.getByLabelText("Link do vídeo"), {
       target: { value: "https://www.instagram.com/reel/abc_123/?igsh=test" },
     });
+
+    await waitFor(() => {
+      expect(screen.getByText("Reel de teste")).toBeInTheDocument();
+    });
+
     fireEvent.click(screen.getByRole("button", { name: /Preparar vídeo MP4/i }));
 
     await waitFor(() => {
@@ -84,21 +91,30 @@ describe("DirectDownload client resolution and fallback", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(serverResolveMock).not.toHaveBeenCalled();
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
-    expect(clickedAnchors[0]).toEqual({
-      href: "blob:https://trackfoundry.pages.dev/fake-mp4-blob",
-      target: "",
-      download: "reel.mp4",
-    });
+    // Does not auto-download until the user clicks "Salvar arquivo"
+    expect(anchorClickSpy).not.toHaveBeenCalled();
+    // Hides "Preparar vídeo MP4" button once prepared
+    expect(screen.queryByRole("button", { name: /Preparar vídeo MP4/i })).not.toBeInTheDocument();
+
+    // Single preview card upgrades to playable <video> with poster (no duplicate preview)
+    const videos = document.querySelectorAll("video");
+    expect(videos).toHaveLength(1);
+    expect(videos[0]).toHaveAttribute("src", "blob:https://trackfoundry.pages.dev/fake-mp4-blob");
+    expect(videos[0]).toHaveAttribute("poster", "https://cdn.instagram.com/thumb.jpg");
+    expect(document.querySelectorAll("img")).toHaveLength(0);
 
     const saveLink = screen.getByRole("link", { name: /Salvar arquivo/i });
     expect(saveLink).toHaveAttribute("href", "blob:https://trackfoundry.pages.dev/fake-mp4-blob");
+    expect(saveLink).toHaveAttribute("download", "reel.mp4");
     expect(saveLink).not.toHaveAttribute("target");
-    expect(document.querySelector("video")).toBeNull();
-    expect(document.querySelector("audio")).toBeNull();
+
+    // Switching format resets prepared state and brings back the Prepare button
+    fireEvent.click(screen.getByRole("button", { name: /Áudio MP3/i }));
+    expect(screen.getByRole("button", { name: /Preparar áudio MP3/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Salvar arquivo/i })).not.toBeInTheDocument();
   });
 
-  it("falls back to resolveDirectMediaFn when direct browser fetch fails and converts tunnel response to blob", async () => {
+  it("falls back to resolveDirectMediaFn when direct browser fetch fails and renders playable audio preview", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockRejectedValueOnce(new Error("Network error"))
       .mockResolvedValueOnce(
@@ -128,6 +144,7 @@ describe("DirectDownload client resolution and fallback", () => {
     fireEvent.click(screen.getByRole("button", { name: /Preparar áudio MP3/i }));
 
     await waitFor(() => {
+      expect(screen.getByRole("link", { name: /Salvar arquivo/i })).toBeInTheDocument();
       expect(screen.getByText("fallback.mp3")).toBeInTheDocument();
     });
 
@@ -137,11 +154,14 @@ describe("DirectDownload client resolution and fallback", () => {
         format: "audio",
       },
     });
-    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+    expect(anchorClickSpy).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Preparar áudio MP3/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Salvar arquivo/i })).toHaveAttribute(
       "href",
       "blob:https://trackfoundry.pages.dev/fake-mp3-blob",
     );
-    expect(document.querySelector("audio")).toBeNull();
+    const audios = document.querySelectorAll("audio");
+    expect(audios).toHaveLength(1);
+    expect(audios[0]).toHaveAttribute("src", "blob:https://trackfoundry.pages.dev/fake-mp3-blob");
   });
 });
