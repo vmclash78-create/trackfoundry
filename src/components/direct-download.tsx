@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDownToLine, Film, Link2, LoaderCircle, Music2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { directMediaSchema, socialPlatform, type DirectMediaInput } from "@/lib/direct-media";
-import { resolveDirectMediaFn } from "@/lib/direct-media.functions";
+import { previewDirectMediaFn, resolveDirectMediaFn } from "@/lib/direct-media.functions";
 
 export function DirectDownload() {
   const [url, setUrl] = useState("");
@@ -13,6 +13,16 @@ export function DirectDownload() {
   const resolve = useServerFn(resolveDirectMediaFn);
   const result = useMutation({ mutationFn: (data: DirectMediaInput) => resolve({ data }) });
   const platform = socialPlatform(url.trim());
+  const fetchPreview = useServerFn(previewDirectMediaFn);
+  const preview = useMutation({ mutationFn: (link: string) => fetchPreview({ data: { url: link } }) });
+  const { mutate: loadPreview, reset: clearPreview } = preview;
+  useEffect(() => {
+    const link = url.trim();
+    if (!socialPlatform(link)) { clearPreview(); return; }
+    const timer = window.setTimeout(() => loadPreview(link), 400);
+    return () => window.clearTimeout(timer);
+  }, [url, loadPreview, clearPreview]);
+  const card = preview.data?.preview;
   const reset = () => { result.reset(); setValidation(null); };
   return <section aria-label="Download direto" className="mx-auto max-w-2xl py-6 sm:py-10">
     <h2 className="font-display text-3xl font-semibold sm:text-4xl">Cole o link. Escolha o arquivo.</h2>
@@ -27,6 +37,11 @@ export function DirectDownload() {
       <label htmlFor="direct-url" className="mb-2 block text-sm font-medium">Link do vídeo</label>
       <input id="direct-url" type="url" required maxLength={2000} className="sf-input" placeholder="Cole o link do YouTube, TikTok ou Instagram" value={url} disabled={result.isPending} onChange={(event) => { setUrl(event.target.value); reset(); }} />
       <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><Link2 className="size-3.5 text-primary" />{platform ? `Link do ${platform} identificado` : "Links de vídeos públicos · Baixe apenas conteúdo autorizado"}</p>
+      {preview.isPending && <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Carregando prévia do vídeo…</div>}
+      {card && !preview.isPending && <div className="sf-fade mt-6 overflow-hidden rounded-xl border border-border bg-card">
+        {card.thumbnail ? <img src={card.thumbnail} alt={`Capa de ${card.title}`} referrerPolicy="no-referrer" className="aspect-video w-full object-cover" /> : <div className="flex aspect-video w-full items-center justify-center bg-secondary"><Film className="size-8 text-primary" /></div>}
+        <div className="p-4"><p className="line-clamp-2 text-sm font-semibold">{card.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{[card.platform, card.author].filter(Boolean).join(" · ")}</p></div>
+      </div>}
       <fieldset disabled={result.isPending} className="mt-7">
         <legend className="mb-3 text-sm font-medium">O que você quer baixar?</legend>
         <div className="grid grid-cols-2 gap-3">{(["video", "audio"] as const).map((value) => <Button type="button" key={value} aria-pressed={format === value} variant={format === value ? "secondary" : "outline"} className="h-20 flex-col border border-border text-sm active:scale-[0.97]" onClick={() => { setFormat(value); reset(); }}>{value === "video" ? <Film /> : <Music2 />}{value === "video" ? "Vídeo MP4" : "Áudio MP3"}</Button>)}</div>

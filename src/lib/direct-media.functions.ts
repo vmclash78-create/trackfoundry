@@ -9,3 +9,10 @@ export const resolveDirectMediaFn = createServerFn({ method: "POST" })
     const key = process.env["MEDIA_RESOLVER_KEY"];
     return resolveDirectMedia(data, { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) });
   });
+
+export const previewDirectMediaFn = createServerFn({ method: "POST" })
+  .inputValidator((d) => directMediaSchema.pick({ url: true }).parse(d))
+  .handler(async ({ data }) => {
+    const { fetchMediaPreview } = await import("./media-preview.server");
+    return { preview: await fetchMediaPreview(data.url) };
+  });
