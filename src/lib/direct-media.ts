@@ -110,15 +110,9 @@ export async function requestClientDirectMedia(
     },
     body: JSON.stringify({
       url: cleanUrl,
-      downloadMode: params.mode === "audio" ? "audio" : "auto",
-      audioFormat: "mp3",
-      audioBitrate: "128",
       videoQuality: params.mode === "video" ? params.videoQuality || "720" : undefined,
-      youtubeVideoCodec: "h264",
-      youtubeVideoContainer: "mp4",
-      allowH265: false,
-      alwaysProxy: true,
-      filenameStyle: "pretty",
+      downloadMode: params.mode === "audio" ? "audio" : "auto",
+      audioFormat: params.mode === "audio" ? "mp3" : undefined,
     }),
   });
 

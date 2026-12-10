@@ -85,15 +85,8 @@ describe("Independent social downloads", () => {
         method: "POST",
         body: JSON.stringify({
           url: "https://www.instagram.com/reel/abc_123/",
-          downloadMode: "auto",
-          audioFormat: "mp3",
-          audioBitrate: "128",
           videoQuality: "720",
-          youtubeVideoCodec: "h264",
-          youtubeVideoContainer: "mp4",
-          allowH265: false,
-          alwaysProxy: true,
-          filenameStyle: "pretty",
+          downloadMode: "auto",
         }),
       }),
     );
@@ -115,11 +108,10 @@ describe("Independent social downloads", () => {
       url: "https://cdn.example.com/audio.mp3",
       filename: "track.mp3",
     });
-    expect(JSON.parse(String(redirectFetch.mock.calls[0]?.[1]?.body))).toMatchObject({
+    expect(JSON.parse(String(redirectFetch.mock.calls[0]?.[1]?.body))).toEqual({
       url: "https://www.tiktok.com/@creator/video/123456789",
       downloadMode: "audio",
       audioFormat: "mp3",
-      alwaysProxy: true,
     });
 
     const pickerFetch = vi.fn().mockResolvedValue(

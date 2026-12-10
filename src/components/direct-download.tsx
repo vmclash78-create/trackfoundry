@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDownToLine, Film, Link2, LoaderCircle, Music2 } from "lucide-react";
@@ -25,19 +25,17 @@ function triggerAnchorDownload(href: string, filename: string) {
   anchor.remove();
 }
 
-async function triggerDirectFileDownload(file: { url: string; filename: string }) {
-  if (isTunnelMediaUrl(file.url) || file.url.startsWith("blob:")) {
-    triggerAnchorDownload(file.url, file.filename);
-    return;
-  }
+async function resolveAsBlobUrl(url: string, format: DirectMediaInput["format"]): Promise<string | null> {
   try {
-    const response = await fetch(file.url, { referrerPolicy: "no-referrer" });
-    if (!response.ok) return;
-    const blobUrl = URL.createObjectURL(await response.blob());
-    triggerAnchorDownload(blobUrl, file.filename);
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    const response = await fetch(url, { referrerPolicy: "no-referrer" });
+    if (!response.ok) return null;
+    const rawBlob = await response.blob();
+    const typedBlob = new Blob([rawBlob], {
+      type: rawBlob.type || (format === "audio" ? "audio/mpeg" : "video/mp4"),
+    });
+    return URL.createObjectURL(typedBlob);
   } catch {
-    // Keep the result card visible so the user can save manually without opening a secondary tab unexpectedly.
+    return null;
   }
 }
 
@@ -46,22 +44,51 @@ export function DirectDownload() {
   const [format, setFormat] = useState<DirectMediaInput["format"]>("video");
   const [validation, setValidation] = useState<string | null>(null);
   const [thumbFailed, setThumbFailed] = useState(false);
+  const activeBlobUrl = useRef<string | null>(null);
   const resolve = useServerFn(resolveDirectMediaFn);
+
+  const replaceBlobUrl = (nextBlobUrl: string | null) => {
+    if (activeBlobUrl.current && activeBlobUrl.current !== nextBlobUrl) {
+      URL.revokeObjectURL(activeBlobUrl.current);
+    }
+    activeBlobUrl.current = nextBlobUrl;
+  };
+
+  useEffect(() => () => replaceBlobUrl(null), []);
+
   const result = useMutation({
     mutationFn: async (data: DirectMediaInput): Promise<DirectMediaResult> => {
+      let resolved: { url: string; filename: string } | null = null;
       try {
-        const file = await requestClientDirectMedia({
+        resolved = await requestClientDirectMedia({
           url: data.url,
           mode: data.format,
         });
-        return { file, error: null };
       } catch {
-        return resolve({ data });
+        const fallback = await resolve({ data });
+        if (!fallback.file) return fallback;
+        resolved = fallback.file;
       }
+
+      const blobUrl = await resolveAsBlobUrl(resolved.url, data.format);
+      if (blobUrl) {
+        replaceBlobUrl(blobUrl);
+        return { file: { url: blobUrl, filename: resolved.filename }, error: null };
+      }
+
+      if (isTunnelMediaUrl(resolved.url)) {
+        return {
+          file: null,
+          error:
+            "Não foi possível baixar o arquivo diretamente do resolvedor pelo navegador. Tente novamente ou use outro link.",
+        };
+      }
+
+      return { file: resolved, error: null };
     },
     onSuccess: (resolved) => {
-      if (resolved.file) {
-        void triggerDirectFileDownload(resolved.file);
+      if (resolved.file && resolved.file.url.startsWith("blob:")) {
+        triggerAnchorDownload(resolved.file.url, resolved.file.filename);
       }
     },
   });
@@ -106,16 +133,11 @@ export function DirectDownload() {
     {(validation || result.data?.error || result.isError) && <p role="alert" className="mt-5 border-l-2 border-primary pl-3 text-sm leading-relaxed text-muted-foreground">{validation || result.data?.error || "Não foi possível consultar o serviço. Tente novamente."}</p>}
     {result.data?.file && <div className="sf-fade mt-6 border-y border-border py-5">
       <p className="break-words text-sm font-medium">{result.data.file.filename}</p>
-      {/\.mp3$/i.test(result.data.file.filename) ? (
-        <audio controls preload="none" src={result.data.file.url} className="mt-3 w-full" />
-      ) : (
-        <video controls playsInline preload="none" poster={card?.thumbnail && !thumbFailed ? card.thumbnail : undefined} src={result.data.file.url} className="mt-3 max-h-96 w-full rounded-lg bg-black" />
-      )}
       <Button asChild className="mt-4 h-11 w-full">
         <a
           href={result.data.file.url}
           download={result.data.file.filename}
-          {...(isTunnelMediaUrl(result.data.file.url) ? {} : { target: "_blank" })}
+          {...(result.data.file.url.startsWith("blob:") ? {} : { target: "_blank" })}
           rel="noopener noreferrer"
           referrerPolicy="no-referrer"
         >

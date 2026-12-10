@@ -22,6 +22,8 @@ async function fetchInstagramPreview(cleanUrl: string, request: typeof fetch): P
     const response = await request(embedUrl, {
       signal: AbortSignal.timeout(8000),
       headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       },
     });

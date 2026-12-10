@@ -38,17 +38,31 @@ describe("DirectDownload client resolution and fallback", () => {
     vi.restoreAllMocks();
   });
 
-  it("calls Cobalt directly from the browser and downloads tunnel MP4 without opening a secondary tab", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status: "tunnel",
-          url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
-          filename: "reel.mp4",
+  it("downloads resolved MP4 as a local blob URL without opening a secondary tab or duplicate preview", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "redirect",
+            url: "https://scontent.cdninstagram.com/reel.mp4",
+            filename: "reel.mp4",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([0, 1, 2, 3]), {
+          status: 200,
+          headers: { "Content-Type": "video/mp4" },
         }),
-        { status: 200 },
-      ),
-    );
+      );
+
+    const createObjectUrlSpy = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:https://trackfoundry.pages.dev/fake-mp4-blob");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
     const clickedAnchors: Array<{ href: string; target: string; download: string }> = [];
     const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement,
@@ -67,26 +81,32 @@ describe("DirectDownload client resolution and fallback", () => {
       expect(screen.getByText("reel.mp4")).toBeInTheDocument();
     });
 
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(serverResolveMock).not.toHaveBeenCalled();
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
     expect(clickedAnchors[0]).toEqual({
-      href: "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
+      href: "blob:https://trackfoundry.pages.dev/fake-mp4-blob",
       target: "",
       download: "reel.mp4",
     });
 
     const saveLink = screen.getByRole("link", { name: /Salvar arquivo/i });
-    expect(saveLink).toHaveAttribute("href", "https://trackfoundry-cobalt.onrender.com/tunnel?id=123");
+    expect(saveLink).toHaveAttribute("href", "blob:https://trackfoundry.pages.dev/fake-mp4-blob");
     expect(saveLink).not.toHaveAttribute("target");
-    expect(document.querySelector("video")).toHaveAttribute(
-      "src",
-      "https://trackfoundry-cobalt.onrender.com/tunnel?id=123",
-    );
+    expect(document.querySelector("video")).toBeNull();
+    expect(document.querySelector("audio")).toBeNull();
   });
 
-  it("falls back to resolveDirectMediaFn when direct browser fetch fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Network error"));
+  it("falls back to resolveDirectMediaFn when direct browser fetch fails and converts tunnel response to blob", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([4, 5, 6]), {
+          status: 200,
+          headers: { "Content-Type": "audio/mpeg" },
+        }),
+      );
     serverResolveMock.mockResolvedValue({
       file: {
         url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=99",
@@ -94,6 +114,9 @@ describe("DirectDownload client resolution and fallback", () => {
       },
       error: null,
     });
+
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:https://trackfoundry.pages.dev/fake-mp3-blob");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     renderDirectDownload();
@@ -115,9 +138,10 @@ describe("DirectDownload client resolution and fallback", () => {
       },
     });
     expect(anchorClickSpy).toHaveBeenCalledTimes(1);
-    expect(document.querySelector("audio")).toHaveAttribute(
-      "src",
-      "https://trackfoundry-cobalt.onrender.com/tunnel?id=99",
+    expect(screen.getByRole("link", { name: /Salvar arquivo/i })).toHaveAttribute(
+      "href",
+      "blob:https://trackfoundry.pages.dev/fake-mp3-blob",
     );
+    expect(document.querySelector("audio")).toBeNull();
   });
 });
