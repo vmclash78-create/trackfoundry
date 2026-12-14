@@ -47,5 +47,3 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
-"# teste-pag" 
-"# teste-pag" 
