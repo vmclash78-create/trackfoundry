@@ -5,6 +5,7 @@ import { DirectDownload } from "@/components/direct-download";
 
 const serverResolveMock = vi.fn();
 const serverPreviewMock = vi.fn();
+const serverProxyMock = vi.fn();
 
 vi.mock("@tanstack/react-start", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-start")>();
@@ -17,6 +18,7 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
 vi.mock("@/lib/direct-media.functions", () => ({
   resolveDirectMediaFn: (...args: unknown[]) => serverResolveMock(...args),
   previewDirectMediaFn: (...args: unknown[]) => serverPreviewMock(...args),
+  proxyMediaBlobFn: (...args: unknown[]) => serverProxyMock(...args),
 }));
 
 function renderDirectDownload() {
@@ -34,7 +36,9 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
   beforeEach(() => {
     serverResolveMock.mockReset();
     serverPreviewMock.mockReset();
+    serverProxyMock.mockReset();
     serverPreviewMock.mockResolvedValue({ preview: null });
+    serverProxyMock.mockResolvedValue(null);
     vi.restoreAllMocks();
   });
 
@@ -66,9 +70,13 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
         }),
       );
 
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:https://trackfoundry.pages.dev/fake-mp4-blob");
+    vi.spyOn(URL, "createObjectURL").mockReturnValue(
+      "blob:https://trackfoundry.pages.dev/fake-mp4-blob",
+    );
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
 
     renderDirectDownload();
 
@@ -107,7 +115,10 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
         ),
       )
       .mockResolvedValueOnce(
-        new Response(new Uint8Array([0, 1]), { status: 200, headers: { "Content-Type": "video/mp4" } }),
+        new Response(new Uint8Array([0, 1]), {
+          status: 200,
+          headers: { "Content-Type": "video/mp4" },
+        }),
       )
       .mockRejectedValueOnce(new Error("Network error"))
       .mockResolvedValueOnce(
@@ -157,5 +168,91 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
     const audios = document.querySelectorAll("audio");
     expect(audios).toHaveLength(1);
     expect(audios[0]).toHaveAttribute("src", "blob:https://trackfoundry.pages.dev/fake-mp3");
+  });
+
+  it("auto-selects Audio for SoundCloud and disables unsupported formats, and renders multi-photo carousels", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "tunnel",
+            url: "https://trackfoundry-cobalt.onrender.com/tunnel?id=5",
+            filename: "track_sc.mp3",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1, 2, 3]), {
+          status: 200,
+          headers: { "Content-Type": "audio/mpeg" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "picker",
+            picker: [
+              { type: "photo", url: "https://cdn.example.com/p1.jpg" },
+              { type: "photo", url: "https://cdn.example.com/p2.jpg" },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([7, 8]), {
+          status: 200,
+          headers: { "Content-Type": "image/jpeg" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([9, 10]), {
+          status: 200,
+          headers: { "Content-Type": "image/jpeg" },
+        }),
+      );
+
+    vi.spyOn(URL, "createObjectURL")
+      .mockReturnValueOnce("blob:https://trackfoundry.pages.dev/sc-mp3")
+      .mockReturnValueOnce("blob:https://trackfoundry.pages.dev/photo-1")
+      .mockReturnValueOnce("blob:https://trackfoundry.pages.dev/photo-2");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+    renderDirectDownload();
+
+    fireEvent.change(screen.getByLabelText("Link do vídeo"), {
+      target: { value: "https://soundcloud.com/dj-teste/set-verao" },
+    });
+
+    expect(screen.getByRole("button", { name: /Vídeo MP4/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Foto \/ Imagem/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Áudio MP3/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /Baixar track_sc\.mp3/i })).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Link do vídeo"), {
+      target: { value: "https://www.instagram.com/p/AbCdEf123/" },
+    });
+
+    expect(screen.getByRole("button", { name: /Foto \/ Imagem/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Baixar todos os 2 arquivos/i }),
+      ).toBeInTheDocument();
+    });
+
+    const images = document.querySelectorAll("img");
+    expect(images).toHaveLength(2);
+    expect(document.querySelectorAll("video")).toHaveLength(0);
   });
 });

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Youtube,
   ArrowDownToLine,
   Check,
   Disc3,
@@ -15,6 +14,7 @@ import {
   Search,
   Upload,
   X,
+  Youtube,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,11 @@ import {
 import { parseYoutubeLinks } from "@/lib/youtube-links";
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ area: z.string().optional() }),
+  validateSearch: z.object({
+    area: z.string().optional(),
+    url: z.string().optional(),
+    format: z.enum(["video", "audio", "photo"]).optional(),
+  }),
   head: () => ({
     meta: [
       { title: "TrackFoundry — Prepare Your Sound." },
@@ -58,7 +62,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { area } = Route.useSearch();
+  const { area, url: initialUrl, format: initialFormat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const direct = area !== "repertoire";
   const [tab, setTab] = useState<"search" | "link">("search");
@@ -336,455 +340,621 @@ function Index() {
   };
 
   return (
-    <main className={`min-h-screen bg-[#050a10] font-sans text-foreground selection:bg-cyan-300 selection:text-slate-950 ${previewTrack ? "pb-28" : ""}`}>
-      <header className="sf-fade sticky top-0 z-40 border-b border-cyan-300/10 bg-[#070d15]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-4 md:px-10">
+    <main
+      className={`sf-studio-bg flex min-h-screen flex-col font-sans text-foreground ${previewTrack ? "pb-36" : ""}`}
+    >
+      <header className="sf-fade sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <a
             href="/"
             aria-label="TrackFoundry — início"
-            className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <img src="/trackfoundry-mark.svg" alt="" className="h-10 w-10 shrink-0 drop-shadow-[0_0_14px_rgba(34,211,238,0.35)]" />
-            <span className="font-display text-xl font-bold tracking-tight">
-              TrackFoundry
-              <span className="mt-0.5 block font-sans text-[10px] font-normal text-muted-foreground">
-                A Source Foundry Product
+            <img
+              src="/trackfoundry-mark.svg"
+              alt=""
+              className="h-9 w-9 shrink-0 drop-shadow-[0_0_16px_oklch(0.785_0.142_202_/_0.3)]"
+            />
+            <span className="min-w-0">
+              <span className="block font-display text-lg font-bold leading-tight tracking-tight">
+                Track<span className="text-primary">Foundry</span>
+              </span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                Prepare Your Sound.
               </span>
             </span>
           </a>
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Disc3 className="h-4 w-4 text-primary" />
-            <span className="hidden sm:inline">MP3</span> Estúdio digital
-          </span>
+
+          <nav
+            aria-label="Ferramentas"
+            className="sf-pill-track order-3 grid w-full grid-cols-2 gap-1 rounded-xl p-1 md:order-2 md:flex md:w-auto"
+          >
+            <button
+              type="button"
+              aria-pressed={direct}
+              onClick={() =>
+                void navigate({ search: (previous) => ({ ...previous, area: "direct" }) })
+              }
+              className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
+                direct
+                  ? "border border-primary/45 bg-primary/18 text-foreground shadow-sm"
+                  : "border border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Zap className={`size-3.5 shrink-0 ${direct ? "text-primary" : ""}`} />
+              <span>Download direto</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={!direct}
+              onClick={() =>
+                void navigate({ search: (previous) => ({ ...previous, area: "repertoire" }) })
+              }
+              className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
+                !direct
+                  ? "border border-primary/45 bg-primary/18 text-foreground shadow-sm"
+                  : "border border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <HardDrive className={`size-3.5 shrink-0 ${!direct ? "text-primary" : ""}`} />
+              <span>Repertório e Pen Drive</span>
+              {selected.length > 0 && (
+                <span className="rounded-full bg-primary/25 px-1.5 py-0.5 font-mono text-[10px] tabular-nums leading-none text-primary">
+                  {selected.length}
+                </span>
+              )}
+            </button>
+          </nav>
+
+          <div className="order-2 hidden items-center gap-2 rounded-full border border-border/80 bg-card/80 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex md:order-3">
+            <Disc3 className="h-3.5 w-3.5 text-primary" />
+            <span className="font-mono text-[11px]">
+              {direct ? "MP4, MP3 & Fotos" : "MP3 192 kbps"}
+            </span>
+            <span className="text-border">·</span>
+            <span>{direct ? "10 redes" : "Pen Drive"}</span>
+          </div>
         </div>
       </header>
-      <div className="mx-auto max-w-[1600px] px-4 pb-24 pt-7 md:px-8 md:pt-10">
-        <div className="sf-reveal relative mb-8 overflow-hidden rounded-[28px] border border-cyan-300/15 bg-[radial-gradient(ellipse_at_78%_35%,rgba(6,182,212,0.18),transparent_38%),linear-gradient(125deg,#0c1723,#08111b_55%,#07131b)] px-6 py-9 shadow-[0_20px_70px_rgba(0,0,0,0.28)] md:mb-10 md:px-10 md:py-12">
-          <div className="min-w-0">
-            <h1 className="font-display text-[38px] font-bold leading-[1.02] tracking-tight min-[375px]:text-5xl sm:text-6xl md:text-7xl">
-              Track<span className="text-cyan-300 drop-shadow-[0_0_24px_rgba(34,211,238,0.3)]">Foundry</span>
-            </h1>
-            <p className="mt-3 font-display text-xl font-semibold text-cyan-300 md:text-2xl">
-              Prepare Your Sound.
-            </p>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 md:text-base">
-              Áudio e vídeo direto ao ponto. Seu repertório, do seu jeito.
-            </p>
-          </div>
-          <span className="mt-7 flex items-center gap-2 text-xs text-slate-300">
-            <Youtube className="h-4 w-4 text-cyan-300" />
-            YouTube · TikTok · Instagram
-          </span>
+
+      <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+        <div hidden={!direct}>
+          <DirectDownload initialUrl={initialUrl} initialFormat={initialFormat} />
         </div>
-        <nav aria-label="Ferramentas" className="mb-7 flex flex-wrap gap-2 rounded-2xl border border-cyan-300/10 bg-[#0b1520] p-2 shadow-lg">
-          <Button variant={direct ? "secondary" : "ghost"} aria-pressed={direct} className="h-auto min-h-11 whitespace-normal" onClick={() => void navigate({ search: (previous) => ({ ...previous, area: "direct" }) })}><Zap />Download direto</Button>
-          <Button variant={!direct ? "secondary" : "ghost"} aria-pressed={!direct} className="h-auto min-h-11 whitespace-normal" onClick={() => void navigate({ search: (previous) => ({ ...previous, area: "repertoire" }) })}><HardDrive />Repertório e Pen Drive</Button>
-        </nav>
-        <div hidden={!direct}><DirectDownload /></div>
         <div hidden={direct}>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px] 2xl:gap-7">
-          <section aria-label="Repertório" className="min-w-0 rounded-3xl border border-cyan-300/10 bg-[#0a131e] p-4 shadow-[0_18px_55px_rgba(0,0,0,0.22)] md:p-6">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="font-display text-2xl font-semibold">Repertório</h2>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy || importing}
-                onClick={() => audioInput.current?.click()}
-              >
-                <Upload />
-                {importing ? "Lendo MP3s…" : "Enviar MP3s"}
-              </Button>
-            </div>
-            <input
-              ref={audioInput}
-              aria-label="Enviar MP3"
-              type="file"
-              accept="audio/mpeg,.mp3"
-              multiple
-              hidden
-              onChange={(event) => {
-                void importAudio(event.target.files);
-                event.target.value = "";
-              }}
-            />
-            <div className="mb-4 grid grid-cols-2 gap-1 border-b border-border pb-2 sm:flex">
-              {(["search", "link"] as const).map((value) => (
-                <Button
-                  key={value}
-                  className="h-auto min-h-10 min-w-0 whitespace-normal px-2 text-xs min-[375px]:text-sm sm:px-4"
-                  variant={tab === value ? "secondary" : "ghost"}
-                  disabled={busy || searching}
-                  aria-pressed={tab === value}
-                  onClick={() => {
-                    setTab(value);
-                    setSearchMessage(null);
-                  }}
-                >
-                  {value === "search" ? <Search /> : <Link2 />}
-                  {value === "search" ? "Pesquisar músicas" : "Links do YouTube"}
-                </Button>
-              ))}
-            </div>
-            <form
-              className="flex flex-col gap-3 sm:flex-row"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void search();
-              }}
-            >
-              {tab === "search" ? (
-                <input
-                  aria-label="Pesquisar no YouTube"
-                  className="sf-input"
-                  value={query}
-                  disabled={busy || searching}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Música, artista ou lançamento no YouTube"
-                />
-              ) : (
-                <textarea
-                  aria-label="Links do YouTube"
-                  className="sf-input min-h-28 resize-y"
-                  value={linksText}
-                  disabled={busy || searching}
-                  onChange={(event) => setLinksText(event.target.value)}
-                  placeholder={"https://youtube.com/watch?v=...\nhttps://youtu.be/..."}
-                />
-              )}
-              <Button
-                type="submit"
-                className="h-auto min-h-12 shrink-0 px-5 py-3"
-                disabled={searching || busy || importing}
-              >
-                {searching ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : tab === "search" ? (
-                  <Search />
-                ) : (
-                  <Link2 />
-                )}
-                {tab === "search" ? "Buscar" : "Importar links"}
-              </Button>
-            </form>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              Baixe apenas conteúdo autorizado · YouTube → MP3 192 kbps · Sem aumento da qualidade
-              da fonte.
-            </p>
-            {searchMessage && (
-              <p
-                role="status"
-                className="mt-4 break-words border-l-2 border-primary pl-3 text-sm leading-relaxed text-muted-foreground"
-              >
-                {searchMessage}
+          <div className="sf-reveal mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-5">
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                Repertório e Pen Drive
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Monte seleções completas pelo YouTube ou com seus MP3s e grave tudo pronto para
+                carro, som ou DJ.
               </p>
-            )}
-            {searchMessage && tab === "search" && !tracks.length && !searching && query.trim() && (
-              <Button asChild variant="outline" size="sm" className="mt-3">
-                <a
-                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Youtube /> Abrir busca no YouTube
-                </a>
-              </Button>
-            )}
-            {tab === "link" && failedLinks.length > 0 && (
-              <div className="mt-4 max-h-36 overflow-y-auto border-y border-border py-3">
-                <h3 className="mb-2 text-xs font-medium">Links indisponíveis · Tente novamente</h3>
-                {failedLinks.map((link) => (
-                  <p key={link} className="break-all py-1 text-xs text-muted-foreground">
-                    {link}
-                  </p>
-                ))}
-              </div>
-            )}
-            {searching && !tracks.length && (
-              <div
-                role="status"
-                className="flex min-h-56 items-center justify-center gap-3 text-sm text-muted-foreground"
-              >
-                <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
-                Buscando faixas…
-              </div>
-            )}
-            {!!tracks.length && (
-              <MusicResults
-                tracks={tracks}
-                onPreview={setPreviewTrack}
-                selected={selected}
-                onToggle={toggle}
-                onSelectAll={selectAll}
-                hasMore={hasMore}
-                loading={searching}
-                onMore={() => void search(true)}
-                onQuickDownload={(track) => void download(track)}
-                busy={busy || importing}
-                names={names}
-                coverUrl={path === "custom" && settings.mode !== "prefix" ? logoUrl : null}
-              />
-            )}
-            {!tracks.length && !searching && (
-              <div
-                className="flex min-h-64 flex-col items-center justify-center border-b border-border text-center"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (!busy && !importing) void importAudio(event.dataTransfer.files);
-                }}
-              >
-                <Music2 className="mb-4 h-10 w-10 text-primary/60" strokeWidth={1} />
-                <h3 className="text-base font-medium">Seu próximo repertório começa aqui.</h3>
-                <p className="mt-2 text-sm text-muted-foreground">Nenhuma faixa na lista.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+              <span className="rounded-full border border-border/80 bg-card/80 px-3 py-1 font-mono">
+                MP3 192 kbps
+              </span>
+              <span className="rounded-full border border-border/80 bg-card/80 px-3 py-1">
+                Marca e capa em lote
+              </span>
+              <span className="rounded-full border border-border/80 bg-card/80 px-3 py-1">
+                Ordem 01, 02, 03
+              </span>
+            </div>
+          </div>
+
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+            <section aria-label="Repertório" className="sf-panel min-w-0 rounded-2xl p-4 sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="font-display text-xl font-semibold">Monte sua lista</h2>
+                  {selected.length > 0 && (
+                    <span className="rounded-full border border-primary/30 bg-primary/12 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-primary">
+                      {selected.length} na lista
+                    </span>
+                  )}
+                </div>
                 <Button
-                  variant="ghost"
-                  className="mt-4"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 rounded-lg"
                   disabled={busy || importing}
                   onClick={() => audioInput.current?.click()}
                 >
                   <Upload />
-                  Adicionar arquivos MP3
+                  {importing ? "Lendo MP3s…" : "Enviar MP3s"}
                 </Button>
               </div>
-            )}
-            {!tracks.length && hasMore && (
-              <Button
-                className="mt-4"
-                variant="outline"
-                disabled={busy || searching}
-                onClick={() => void search(true)}
-              >
-                Carregar mais
-              </Button>
-            )}
-            <SelectedList
-              onPreview={setPreviewTrack}
-              tracks={selected}
-              names={names}
-              busy={busy}
-              onRemove={toggle}
-              onClear={() => setSelected([])}
-            />
-            {selected.length > 0 && (
-              <Button
-                variant="outline"
-                className="mt-4 w-full lg:hidden"
-                onClick={() =>
-                  sidebar.current?.scrollIntoView({
-                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                      ? "instant"
-                      : "smooth",
-                    block: "start",
-                  })
-                }
-              >
-                <ArrowDownToLine />
-                Exportar {selected.length} faixa(s)
-              </Button>
-            )}
-          </section>
-          <aside
-            ref={sidebar}
-            aria-label="Preparar e baixar"
-            className="min-w-0 rounded-3xl border border-cyan-300/10 bg-[#0a131e] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.22)] lg:sticky lg:top-24 lg:p-6"
-          >
-            <h2 className="mb-6 font-display text-2xl font-semibold">Preparar e baixar</h2>
-            <div className="mb-6 grid grid-cols-2 gap-2">
-              <Button
-                variant={path === "quick" ? "default" : "outline"}
-                aria-pressed={path === "quick"}
-                disabled={busy}
-                onClick={() => {
-                  setPath("quick");
-                  setMessage(null);
+              <input
+                ref={audioInput}
+                aria-label="Enviar MP3"
+                type="file"
+                accept="audio/mpeg,.mp3"
+                multiple
+                hidden
+                onChange={(event) => {
+                  void importAudio(event.target.files);
+                  event.target.value = "";
                 }}
-                className="h-auto min-h-24 flex-col gap-2 whitespace-normal p-3 transition-transform hover:-translate-y-0.5"
-              >
-                <Zap />
-                <span>Download Rápido</span>
-                <span className="text-[11px] font-normal">Sem personalização</span>
-              </Button>
-              <Button
-                variant={path === "custom" ? "default" : "outline"}
-                aria-pressed={path === "custom"}
-                disabled={busy}
-                onClick={() => {
-                  setPath("custom");
-                  setMessage(null);
-                }}
-                className="h-auto min-h-24 flex-col gap-2 whitespace-normal p-3 transition-transform hover:-translate-y-0.5"
-              >
-                <HardDrive />
-                <span>Modo Pen Drive</span>
-                <span className="text-[11px] font-normal">Personalizado</span>
-              </Button>
-            </div>
-            {path === "custom" ? (
-              <Personalization
-                settings={settings}
-                onChange={changeSettings}
-                logoUrl={logoUrl}
-                busy={busy}
               />
-            ) : (
-              <div className="mb-6 flex items-start gap-3 text-sm text-muted-foreground">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <p>
-                  MP3s enviados permanecem intactos. No YouTube, o áudio é convertido para MP3 com
-                  título e canal originais; a miniatura vira capa quando disponível.
-                </p>
-              </div>
-            )}
-            {path === "custom" && selected[0] && (
-              <div className="my-5 border-y border-border py-4">
-                <p className="mb-2 text-xs text-muted-foreground">Prévia do nome · Faixa 01</p>
-                <p className="break-words text-sm font-medium text-primary">
-                  {outputName(selected[0], settings, 0)}
-                </p>
-                {selected.length > 1 && (
-                  <>
+              <div className="sf-pill-track mb-4 grid grid-cols-2 gap-1 rounded-xl p-1 sm:inline-grid sm:w-auto">
+                {(["search", "link"] as const).map((value) => {
+                  const active = tab === value;
+                  return (
                     <button
                       type="button"
-                      className="mt-3 text-left text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-expanded={showAllNames}
-                      onClick={() => setShowAllNames((open) => !open)}
+                      key={value}
+                      disabled={busy || searching}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setTab(value);
+                        setSearchMessage(null);
+                      }}
+                      className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm ${
+                        active
+                          ? "border border-primary/45 bg-primary/18 text-foreground shadow-sm"
+                          : "border border-transparent text-muted-foreground hover:text-foreground"
+                      }`}
                     >
-                      + {selected.length - 1} {selected.length - 1 === 1 ? "faixa seguirá" : "faixas seguirão"} este padrão ·{" "}
-                      <span className="text-primary">{showAllNames ? "Ocultar lista" : "Ver lista completa"}</span>
+                      {value === "search" ? (
+                        <Search className={`size-3.5 ${active ? "text-primary" : ""}`} />
+                      ) : (
+                        <Link2 className={`size-3.5 ${active ? "text-primary" : ""}`} />
+                      )}
+                      <span>{value === "search" ? "Pesquisar músicas" : "Links do YouTube"}</span>
                     </button>
-                    {showAllNames && (
-                      <ol className="sf-reveal mt-3 max-h-60 space-y-1.5 overflow-y-auto text-xs">
-                        {selected.map((track) => (
-                          <li key={track.id} className="break-words text-muted-foreground">
-                            {names.get(track.id)}
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </>
+                  );
+                })}
+              </div>
+              <form
+                className="flex flex-col gap-3 sm:flex-row"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void search();
+                }}
+              >
+                {tab === "search" ? (
+                  <input
+                    aria-label="Pesquisar no YouTube"
+                    className="sf-input"
+                    value={query}
+                    disabled={busy || searching}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Música, artista ou lançamento no YouTube"
+                  />
+                ) : (
+                  <textarea
+                    aria-label="Links do YouTube"
+                    className="sf-input min-h-28 resize-y"
+                    value={linksText}
+                    disabled={busy || searching}
+                    onChange={(event) => setLinksText(event.target.value)}
+                    placeholder={"https://youtube.com/watch?v=...\nhttps://youtu.be/..."}
+                  />
                 )}
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {missingCover
-                    ? "Envie uma capa para aplicar em todas as faixas."
-                    : `Aplicado automaticamente a ${selected.length} faixa(s).`}
-                </p>
-              </div>
-            )}
-            <fieldset disabled={busy} className="mt-6 space-y-2 border-t border-border pt-5">
-              <legend className="mb-3 font-display text-lg font-semibold">Exportação</legend>
-              <Button
-                variant={exportMode === "zip" ? "secondary" : "outline"}
-                aria-pressed={exportMode === "zip"}
-                className="h-auto w-full justify-start whitespace-normal px-3 py-3 text-left"
-                onClick={() => setExportMode("zip")}
-              >
-                <FolderArchive className="text-primary" />
-                <span>
-                  Baixar em ZIP
-                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                    Recomendado para PC e Pen Drive
-                  </span>
-                </span>
-                {exportMode === "zip" && <Check className="ml-auto" />}
-              </Button>
-              <Button
-                variant={exportMode === "individual" ? "secondary" : "outline"}
-                aria-pressed={exportMode === "individual"}
-                className="h-auto w-full justify-start whitespace-normal px-3 py-3 text-left"
-                onClick={() => setExportMode("individual")}
-              >
-                <Download className="text-primary" />
-                <span>
-                  Baixar Faixas Individuais
-                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                    Fila sequencial
-                  </span>
-                </span>
-                {exportMode === "individual" && <Check className="ml-auto" />}
-              </Button>
-            </fieldset>
-            {shouldSuggestZip(mobile, selected.length) && (
-              <p
-                role="status"
-                className="mt-4 border-l-2 border-primary pl-3 text-xs leading-relaxed text-muted-foreground"
-              >
-                Mais de 15 músicas no celular: recomendamos ZIP para evitar travamentos e muitos
-                downloads separados.
-              </p>
-            )}
-            {exportMode === "individual" && selected.length > 1 && (
+                <Button
+                  type="submit"
+                  className="h-auto min-h-11 shrink-0 rounded-xl px-5 py-3 font-semibold"
+                  disabled={searching || busy || importing}
+                >
+                  {searching ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : tab === "search" ? (
+                    <Search />
+                  ) : (
+                    <Link2 />
+                  )}
+                  {tab === "search" ? "Buscar" : "Importar links"}
+                </Button>
+              </form>
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Seu navegador pode pedir permissão para vários downloads. Se bloquear a fila,
-                escolha ZIP.
+                {tab === "search"
+                  ? "Pesquise no YouTube e marque quantas músicas quiser · Conversão em MP3 192 kbps."
+                  : "Cole vários links do YouTube (um por linha ou separados por espaço) para adicionar direto na fila."}
               </p>
-            )}
-            <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
-              <span>{selected.length} faixa(s)</span>
-              <span>
-                {selected.some((track) => track.youtubeId) ? "MP3 · 192 kbps" : "MP3 · Original"}
-              </span>
-            </div>
-            <Button
-              className="mt-4 h-auto min-h-12 w-full whitespace-normal px-3 py-3"
-              disabled={
-                busy ||
-                searching ||
-                importing ||
-                !selected.length ||
-                (path === "custom" && missingCover)
-              }
-              onClick={() => void download()}
-            >
-              {busy ? <LoaderCircle className="animate-spin" /> : <Download />}
-              {busy ? "Baixando…" : path === "quick" ? "Download Rápido" : "Baixar Personalizadas"}
-              {!busy && selected.length > 0 && <span>({selected.length})</span>}
-            </Button>
-            {progress && (
-              <div role="status" className="mt-4">
-                <p className="text-sm font-medium">
-                  Baixando {progress.current} de {progress.total}…
+              {searchMessage && (
+                <p
+                  role="status"
+                  className="mt-4 break-words rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-sm leading-relaxed text-foreground"
+                >
+                  {searchMessage}
                 </p>
-                <progress
-                  aria-label="Progresso do lote"
-                  max={progress.total}
-                  value={progress.current}
-                  className="sf-progress mt-2 h-1.5 w-full"
+              )}
+              {searchMessage &&
+                tab === "search" &&
+                !tracks.length &&
+                !searching &&
+                query.trim() && (
+                  <Button asChild variant="outline" size="sm" className="mt-3 rounded-lg">
+                    <a
+                      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Youtube /> Abrir busca no YouTube
+                    </a>
+                  </Button>
+                )}
+              {tab === "link" && failedLinks.length > 0 && (
+                <div className="sf-well mt-4 max-h-36 overflow-y-auto rounded-xl p-3">
+                  <h3 className="mb-1.5 text-xs font-semibold text-foreground">
+                    Links indisponíveis · Tente novamente
+                  </h3>
+                  {failedLinks.map((link) => (
+                    <p
+                      key={link}
+                      className="break-all py-0.5 font-mono text-xs text-muted-foreground"
+                    >
+                      {link}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {searching && !tracks.length && (
+                <div
+                  role="status"
+                  className="sf-well mt-5 flex min-h-52 items-center justify-center gap-3 rounded-xl text-sm text-muted-foreground"
+                >
+                  <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
+                  Buscando faixas…
+                </div>
+              )}
+              {!!tracks.length && (
+                <MusicResults
+                  tracks={tracks}
+                  onPreview={setPreviewTrack}
+                  selected={selected}
+                  onToggle={toggle}
+                  onSelectAll={selectAll}
+                  hasMore={hasMore}
+                  loading={searching}
+                  onMore={() => void search(true)}
+                  onQuickDownload={(track) => void download(track)}
+                  busy={busy || importing}
+                  names={names}
+                  coverUrl={path === "custom" && settings.mode !== "prefix" ? logoUrl : null}
                 />
-                <p className="mt-2 break-words text-xs text-muted-foreground">{progress.title}</p>
+              )}
+              {!tracks.length && !searching && (
+                <div
+                  className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/20 px-6 py-10 text-center transition-colors hover:border-primary/40"
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (!busy && !importing) void importAudio(event.dataTransfer.files);
+                  }}
+                >
+                  <span className="mb-3 flex size-12 items-center justify-center rounded-2xl border border-border/80 bg-secondary/70 text-primary">
+                    <Music2 className="h-6 w-6" strokeWidth={1.5} />
+                  </span>
+                  <h3 className="font-display text-base font-semibold">
+                    {tab === "search"
+                      ? "Busque músicas ou envie seus MP3s"
+                      : "Importe vários links de uma vez"}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    {tab === "search"
+                      ? "Pesquise acima para escolher faixas ou arraste arquivos MP3 do computador aqui."
+                      : "Cole os links acima e clique em Importar links, ou arraste seus MP3s aqui."}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4 rounded-lg"
+                    disabled={busy || importing}
+                    onClick={() => audioInput.current?.click()}
+                  >
+                    <Upload />
+                    Adicionar arquivos MP3
+                  </Button>
+                </div>
+              )}
+              {!tracks.length && hasMore && (
+                <Button
+                  className="mt-4 rounded-xl"
+                  variant="outline"
+                  disabled={busy || searching}
+                  onClick={() => void search(true)}
+                >
+                  Carregar mais
+                </Button>
+              )}
+              <SelectedList
+                onPreview={setPreviewTrack}
+                tracks={selected}
+                names={names}
+                busy={busy}
+                onRemove={toggle}
+                onClear={() => setSelected([])}
+              />
+              {selected.length > 0 && (
+                <Button
+                  variant="outline"
+                  className="mt-4 w-full rounded-xl xl:hidden"
+                  onClick={() =>
+                    sidebar.current?.scrollIntoView({
+                      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                        ? "instant"
+                        : "smooth",
+                      block: "start",
+                    })
+                  }
+                >
+                  <ArrowDownToLine />
+                  Exportar {selected.length} faixa(s)
+                </Button>
+              )}
+            </section>
+
+            <aside
+              ref={sidebar}
+              aria-label="Preparar e baixar"
+              className="sf-panel-elevated min-w-0 rounded-2xl p-5 xl:sticky xl:top-24 xl:p-6"
+            >
+              <div className="mb-5 flex items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-semibold">Preparar e baixar</h2>
+                <span className="rounded-md border border-border/80 bg-secondary/80 px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {selected.length} {selected.length === 1 ? "faixa" : "faixas"}
+                </span>
               </div>
-            )}
-            {busy && (
+              <div className="mb-5 grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    {
+                      value: "quick",
+                      label: "Download Rápido",
+                      sub: "Músicas originais",
+                      Icon: Zap,
+                    },
+                    {
+                      value: "custom",
+                      label: "Modo Pen Drive",
+                      sub: "Sua marca e capa",
+                      Icon: HardDrive,
+                    },
+                  ] as const
+                ).map(({ value, label, sub, Icon }) => {
+                  const active = path === value;
+                  return (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={active}
+                      disabled={busy}
+                      onClick={() => {
+                        setPath(value);
+                        setMessage(null);
+                      }}
+                      className={`flex min-h-22 cursor-pointer flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-all active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+                        active
+                          ? "border-primary/60 bg-primary/14 text-foreground shadow-[0_0_24px_oklch(0.785_0.142_202_/_0.12)]"
+                          : "border-border/80 bg-muted/40 text-muted-foreground hover:border-border hover:bg-muted/70 hover:text-foreground"
+                      }`}
+                    >
+                      <span
+                        className={`flex size-8 items-center justify-center rounded-lg border ${
+                          active
+                            ? "border-primary/40 bg-primary/20 text-primary"
+                            : "border-border/70 bg-secondary/70 text-muted-foreground"
+                        }`}
+                      >
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="mt-2.5 block">
+                        <span className="block text-xs font-semibold leading-tight sm:text-sm">
+                          {label}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {sub}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {path === "custom" ? (
+                <Personalization
+                  settings={settings}
+                  onChange={changeSettings}
+                  logoUrl={logoUrl}
+                  busy={busy}
+                />
+              ) : (
+                <div className="sf-well mb-5 flex items-start gap-3 rounded-xl p-3.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <p>
+                    Baixa suas faixas do jeito original, sem editar nome ou capa. Seus MP3s locais
+                    ficam intactos e vídeos do YouTube viram MP3 com título e miniatura originais.
+                  </p>
+                </div>
+              )}
+              {path === "custom" && selected[0] && (
+                <div className="sf-well my-5 rounded-xl p-3.5">
+                  <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Prévia do nome · Faixa 01
+                  </p>
+                  <p className="break-words text-sm font-medium text-primary">
+                    {outputName(selected[0], settings, 0)}
+                  </p>
+                  {selected.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="mt-2.5 text-left text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-expanded={showAllNames}
+                        onClick={() => setShowAllNames((open) => !open)}
+                      >
+                        + {selected.length - 1}{" "}
+                        {selected.length - 1 === 1 ? "faixa seguirá" : "faixas seguirão"} este
+                        padrão ·{" "}
+                        <span className="font-medium text-primary">
+                          {showAllNames ? "Ocultar lista" : "Ver lista completa"}
+                        </span>
+                      </button>
+                      {showAllNames && (
+                        <ol className="sf-reveal mt-3 max-h-56 space-y-1.5 overflow-y-auto border-t border-border/70 pt-2.5 font-mono text-[11px]">
+                          {selected.map((track) => (
+                            <li key={track.id} className="break-words text-muted-foreground">
+                              {names.get(track.id)}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </>
+                  )}
+                  <p className="mt-2.5 text-xs text-muted-foreground">
+                    {missingCover
+                      ? "Envie uma capa para aplicar em todas as faixas."
+                      : `Aplicado automaticamente a ${selected.length} faixa(s).`}
+                  </p>
+                </div>
+              )}
+              <fieldset disabled={busy} className="mt-5 space-y-2 border-t border-border/80 pt-5">
+                <legend className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Exportação
+                </legend>
+                <button
+                  type="button"
+                  aria-pressed={exportMode === "zip"}
+                  onClick={() => setExportMode("zip")}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                    exportMode === "zip"
+                      ? "border-primary/55 bg-primary/12 text-foreground"
+                      : "border-border/80 bg-muted/35 text-muted-foreground hover:border-border hover:bg-muted/65 hover:text-foreground"
+                  }`}
+                >
+                  <FolderArchive className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      <span>Baixar em ZIP</span>
+                      <span className="rounded bg-primary/18 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        Recomendado
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Um único arquivo organizado para copiar ao Pen Drive
+                    </span>
+                  </span>
+                  {exportMode === "zip" && <Check className="size-4 shrink-0 text-primary" />}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={exportMode === "individual"}
+                  onClick={() => setExportMode("individual")}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                    exportMode === "individual"
+                      ? "border-primary/55 bg-primary/12 text-foreground"
+                      : "border-border/80 bg-muted/35 text-muted-foreground hover:border-border hover:bg-muted/65 hover:text-foreground"
+                  }`}
+                >
+                  <Download className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">Baixar Faixas Individuais</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Salva uma música por vez no navegador
+                    </span>
+                  </span>
+                  {exportMode === "individual" && (
+                    <Check className="size-4 shrink-0 text-primary" />
+                  )}
+                </button>
+              </fieldset>
+              {shouldSuggestZip(mobile, selected.length) && (
+                <p
+                  role="status"
+                  className="mt-4 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs leading-relaxed text-foreground"
+                >
+                  Mais de 15 músicas no celular: recomendamos ZIP para evitar travamentos e muitos
+                  downloads separados.
+                </p>
+              )}
+              {exportMode === "individual" && selected.length > 1 && (
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  Seu navegador pode pedir permissão para vários downloads. Se bloquear a fila,
+                  escolha ZIP.
+                </p>
+              )}
+              <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-4 font-mono text-xs text-muted-foreground">
+                <span className="tabular-nums">{selected.length} faixa(s)</span>
+                <span>
+                  {selected.some((track) => track.youtubeId) ? "MP3 · 192 kbps" : "MP3 · Original"}
+                </span>
+              </div>
               <Button
-                variant="outline"
-                className="mt-3 w-full"
-                onClick={() => downloadController.current?.abort()}
+                className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-xl px-4 py-3 font-semibold shadow-[0_8px_28px_oklch(0.785_0.142_202_/_0.2)]"
+                disabled={
+                  busy ||
+                  searching ||
+                  importing ||
+                  !selected.length ||
+                  (path === "custom" && missingCover)
+                }
+                onClick={() => void download()}
               >
-                <X />
-                Cancelar fila
+                {busy ? <LoaderCircle className="animate-spin" /> : <Download />}
+                {busy
+                  ? "Baixando…"
+                  : path === "quick"
+                    ? "Download Rápido"
+                    : "Baixar Personalizadas"}
+                {!busy && selected.length > 0 && (
+                  <span className="font-mono tabular-nums">({selected.length})</span>
+                )}
               </Button>
-            )}
-            {message && (
-              <p
-                role="status"
-                className="mt-4 break-words text-sm leading-relaxed text-muted-foreground"
-              >
-                {message}
-              </p>
-            )}
-          </aside>
-        </div>
+              {progress && (
+                <div role="status" className="sf-well mt-4 rounded-xl p-3.5">
+                  <p className="font-mono text-xs font-medium text-foreground">
+                    Baixando {progress.current} de {progress.total}…
+                  </p>
+                  <progress
+                    aria-label="Progresso do lote"
+                    max={progress.total}
+                    value={progress.current}
+                    className="sf-progress mt-2 h-1.5 w-full"
+                  />
+                  <p className="mt-2 break-words text-xs text-muted-foreground">{progress.title}</p>
+                </div>
+              )}
+              {busy && (
+                <Button
+                  variant="outline"
+                  className="mt-3 w-full rounded-xl"
+                  onClick={() => downloadController.current?.abort()}
+                >
+                  <X />
+                  Cancelar fila
+                </Button>
+              )}
+              {message && (
+                <p
+                  role="status"
+                  className="mt-4 break-words rounded-xl border border-border/80 bg-muted/40 px-3.5 py-2.5 text-sm leading-relaxed text-muted-foreground"
+                >
+                  {message}
+                </p>
+              )}
+            </aside>
+          </div>
         </div>
       </div>
-      <footer className="border-t border-cyan-300/10 bg-[#070d15]">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-5 py-7 text-xs text-slate-400 md:px-10">
+
+      <footer className="border-t border-border/70 bg-background/80">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
           <span>
             TrackFoundry <span className="mx-2 text-primary">/</span> Prepare Your Sound.
           </span>
-          <span>A Source Foundry Product</span>
+          <span className="font-mono text-[11px]">A Source Foundry Product</span>
         </div>
       </footer>
-      {previewTrack && <PreviewPlayer key={previewTrack.id} track={previewTrack} onClose={() => setPreviewTrack(null)} />}
+      {previewTrack && (
+        <PreviewPlayer
+          key={previewTrack.id}
+          track={previewTrack}
+          onClose={() => setPreviewTrack(null)}
+        />
+      )}
     </main>
   );
 }

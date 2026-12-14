@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#4185F4"/><g stroke="#080808" stroke-width="3" stroke-linecap="round"><path d="M12 20v8M18 13v22M24 8v32M30 16v16M36 21v6"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="tf-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f2336" />
+      <stop offset="100%" stop-color="#08111c" />
+    </linearGradient>
+    <linearGradient id="tf-wave" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67e8f9" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="url(#tf-bg)" stroke="#22d3ee" stroke-opacity="0.38" stroke-width="1.5" />
+  <g stroke="url(#tf-wave)" stroke-width="3.2" stroke-linecap="round">
+    <path d="M12 20v8" />
+    <path d="M18 14v20" />
+    <path d="M24 9v30" />
+    <path d="M30 16v16" />
+    <path d="M36 21v6" />
+  </g>
+</svg>

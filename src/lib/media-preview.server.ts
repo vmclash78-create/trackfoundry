@@ -1,20 +1,36 @@
 import { sanitizeDirectMediaUrl, socialPlatform } from "./direct-media";
+import { extractPinterestPinMedia } from "./pinterest.server";
 
-export type MediaPreview = { platform: string; title: string; author: string; thumbnail: string | null } | null;
+export type MediaPreview = {
+  platform: string;
+  title: string;
+  author: string;
+  thumbnail: string | null;
+} | null;
 
 function decodeHtmlEntities(value: string): string {
   return value
     .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, "\"")
+    .replace(/&quot;/g, '"')
     .replace(/&#39;|&#x27;/gi, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
 }
 
-async function fetchInstagramPreview(cleanUrl: string, request: typeof fetch): Promise<MediaPreview> {
-  const fallback = { platform: "Instagram", title: "Post do Instagram", author: "", thumbnail: null };
+async function fetchInstagramPreview(
+  cleanUrl: string,
+  request: typeof fetch,
+): Promise<MediaPreview> {
+  const fallback = {
+    platform: "Instagram",
+    title: "Post do Instagram",
+    author: "",
+    thumbnail: null,
+  };
   try {
     const match = new URL(cleanUrl).pathname.match(/^\/(reel|reels|p)\/([\w-]+)\/?$/);
     if (!match) return fallback;
@@ -66,9 +82,12 @@ async function fetchTikTokPreview(cleanUrl: string, request: typeof fetch): Prom
   let thumbnail: string | null = null;
 
   try {
-    const oembedRes = await request(`https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`, {
-      signal: AbortSignal.timeout(8000),
-    });
+    const oembedRes = await request(
+      `https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`,
+      {
+        signal: AbortSignal.timeout(8000),
+      },
+    );
     if (oembedRes.ok) {
       const data = (await oembedRes.json()) as {
         title?: string;
@@ -133,7 +152,8 @@ async function fetchTikTokPreview(cleanUrl: string, request: typeof fetch): Prom
             }
           }
           if (!thumbnail) {
-            const cover = item?.video?.cover || item?.video?.originCover || item?.video?.dynamicCover;
+            const cover =
+              item?.video?.cover || item?.video?.originCover || item?.video?.dynamicCover;
             if (typeof cover === "string" && cover.startsWith("https://")) {
               thumbnail = cover;
             }
@@ -165,19 +185,49 @@ async function fetchTikTokPreview(cleanUrl: string, request: typeof fetch): Prom
   };
 }
 
-export async function fetchMediaPreview(url: string, request: typeof fetch = fetch): Promise<MediaPreview> {
+export async function fetchMediaPreview(
+  url: string,
+  request: typeof fetch = fetch,
+): Promise<MediaPreview> {
   const cleanUrl = sanitizeDirectMediaUrl(url);
   const platform = socialPlatform(cleanUrl);
   if (!platform) return null;
   if (platform === "Instagram") return fetchInstagramPreview(cleanUrl, request);
   if (platform === "TikTok") return fetchTikTokPreview(cleanUrl, request);
+  if (platform === "Pinterest") {
+    const pin = await extractPinterestPinMedia(cleanUrl, request);
+    if (pin) {
+      return {
+        platform: "Pinterest",
+        title: pin.title,
+        author: pin.author,
+        thumbnail: pin.thumbnail,
+      };
+    }
+    return { platform: "Pinterest", title: "Pin do Pinterest", author: "", thumbnail: null };
+  }
+  if (platform !== "YouTube")
+    return { platform, title: `Mídia do ${platform}`, author: "", thumbnail: null };
   const endpoint = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(cleanUrl)}`;
   try {
     const response = await request(endpoint, { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { platform, title: `Vídeo do ${platform}`, author: "", thumbnail: null };
-    const data = (await response.json()) as { title?: string; author_name?: string; thumbnail_url?: string };
-    const thumb = typeof data.thumbnail_url === "string" && data.thumbnail_url.startsWith("https://") ? data.thumbnail_url : null;
-    return { platform, title: String(data.title || `Vídeo do ${platform}`).slice(0, 300), author: String(data.author_name || "").slice(0, 120), thumbnail: thumb };
+    if (!response.ok)
+      return { platform, title: `Vídeo do ${platform}`, author: "", thumbnail: null };
+    const data = (await response.json()) as {
+      title?: string;
+      author_name?: string;
+      thumbnail_url?: string;
+    };
+    const thumb =
+      typeof data.thumbnail_url === "string" && data.thumbnail_url.startsWith("https://")
+        ? data.thumbnail_url
+        : null;
+    return {
+      platform,
+      title: String(data.title || `Vídeo do ${platform}`).slice(0, 300),
+      author: String(data.author_name || "").slice(0, 120),
+      thumbnail: thumb,
+    };
   } catch {
     return { platform, title: `Vídeo do ${platform}`, author: "", thumbnail: null };
   }

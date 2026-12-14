@@ -21,39 +21,51 @@ export function Personalization({
   busy: boolean;
 }) {
   return (
-    <fieldset disabled={busy} className="min-w-0 space-y-5">
-      <legend className="mb-3 font-display text-lg font-semibold">Personalização</legend>
-      <div className="grid grid-cols-3 gap-1.5">
-        {modes.map(({ value, label, Icon }) => (
-          <Button
-            key={value}
-            variant={settings.mode === value ? "default" : "outline"}
-            aria-pressed={settings.mode === value}
-            className="h-auto min-h-12 flex-col gap-1 px-1 py-2 text-xs"
-            onClick={() =>
-              onChange({
-                ...settings,
-                mode: value,
-                numbered: value === "cover" ? false : settings.numbered,
-              })
-            }
-          >
-            <Icon />
-            {label}
-          </Button>
-        ))}
+    <fieldset disabled={busy} className="min-w-0 space-y-4">
+      <legend className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Personalizar para Pen Drive
+      </legend>
+      <div className="sf-pill-track grid grid-cols-3 gap-1 rounded-xl p-1">
+        {modes.map(({ value, label, Icon }) => {
+          const active = settings.mode === value;
+          return (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={active}
+              onClick={() =>
+                onChange({
+                  ...settings,
+                  mode: value,
+                  numbered: value === "cover" ? false : settings.numbered,
+                })
+              }
+              className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-medium transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+                active
+                  ? "border border-primary/45 bg-primary/18 text-foreground shadow-sm"
+                  : "border border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+              }`}
+            >
+              <Icon className={`size-3.5 ${active ? "text-primary" : ""}`} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
-      <label className="block text-sm font-medium">
-        Prefixo do DJ / gravador
+      <label className="block text-xs font-medium text-muted-foreground">
+        Nome do DJ, loja ou prefixo
         <input
-          className="sf-input mt-2"
+          className="sf-input mt-1.5"
           value={settings.prefix}
           disabled={settings.mode === "cover"}
-          placeholder="[DJ Nome], Gravador, Prévia, CD..."
+          placeholder="Ex: [DJ Alex], Som Automotivo, Verão"
           onChange={(event) => onChange({ ...settings, prefix: event.target.value })}
         />
+        <span className="mt-1.5 block text-[11px] font-normal text-muted-foreground/80">
+          Aparece antes do nome do arquivo e no título no visor do som.
+        </span>
       </label>
-      <label className="flex cursor-pointer items-start gap-3 text-sm">
+      <label className="sf-well flex cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 text-sm transition-colors hover:border-border">
         <Checkbox
           className="mt-0.5"
           checked={settings.numbered}
@@ -61,35 +73,42 @@ export function Personalization({
           onCheckedChange={(checked) => onChange({ ...settings, numbered: checked === true })}
         />
         <span>
-          Numeração sequencial
-          <span className="mt-1 block text-xs text-muted-foreground">
-            01, 02, 03… · Ordem da seleção
+          <span className="block text-sm font-medium leading-none">Numeração sequencial</span>
+          <span className="mt-1.5 block font-mono text-[11px] text-muted-foreground">
+            01, 02, 03… · Mantém a ordem no som do carro e Pen Drive
           </span>
         </span>
       </label>
       {settings.mode !== "prefix" && (
         <div>
-          <label className="mb-2 block text-sm font-medium" htmlFor="cover-upload">
-            Capa / logo
+          <label
+            className="mb-1.5 block text-xs font-medium text-muted-foreground"
+            htmlFor="cover-upload"
+          >
+            Capa / logo do Pen Drive
           </label>
-          <label className="group flex min-h-28 cursor-pointer items-center gap-4 rounded-md border border-dashed border-border bg-muted/40 p-4 transition-colors hover:border-primary focus-within:ring-2 focus-within:ring-ring">
+          <label className="group flex min-h-24 cursor-pointer items-center gap-3.5 rounded-xl border border-dashed border-border bg-muted/35 p-3.5 transition-colors hover:border-primary/60 hover:bg-muted/55 focus-within:ring-2 focus-within:ring-ring">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt="Capa personalizada"
-                className="h-16 w-16 rounded object-cover"
+                className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
               />
             ) : (
-              <ImagePlus className="h-8 w-8 shrink-0 text-primary" />
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-secondary/70 text-primary transition-colors group-hover:border-primary/40">
+                <ImagePlus className="h-6 w-6" />
+              </span>
             )}
             <span className="min-w-0 text-sm">
               {settings.cover ? (
-                <span className="block break-all">{settings.cover.name}</span>
+                <span className="block break-all font-medium text-foreground">
+                  {settings.cover.name}
+                </span>
               ) : (
-                "Escolher imagem"
+                <span className="font-medium text-foreground">Escolher imagem</span>
               )}
               <span className="mt-1 block text-xs text-muted-foreground">
-                PNG ou JPG · Capa ID3
+                PNG ou JPG · Gravada dentro de cada MP3
               </span>
             </span>
             <input
@@ -109,13 +128,13 @@ export function Personalization({
             <Button
               variant="ghost"
               size="sm"
-              className="mt-1"
+              className="mt-1.5 h-8 rounded-lg text-xs text-muted-foreground hover:text-destructive"
               onClick={() => {
                 const { cover: _cover, ...rest } = settings;
                 onChange(rest);
               }}
             >
-              <X />
+              <X className="size-3.5" />
               Remover capa
             </Button>
           )}

@@ -1,0 +1,221 @@
+import {
+  DIRECT_RESOLVER_DEFAULT_URL,
+  inferFormatForUrl,
+  inferMediaKind,
+  isProxyableMediaCdn,
+  PLATFORM_CAPABILITIES,
+  sanitizeDirectMediaUrl,
+  SOCIAL_PLATFORMS,
+  socialPlatform,
+  type DirectFormat,
+  type ResolvedMediaItem,
+} from "./direct-media";
+import { resolveDirectMedia } from "./direct-media.server";
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept",
+};
+
+const MAX_SHORTCUT_PROXY_BYTES = 15 * 1024 * 1024;
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+function safeAttachmentFilename(filename: string): string {
+  const cleaned = filename.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^_+|_+$/g, "");
+  return cleaned || "trackfoundry_media";
+}
+
+function resolveDownloadUrl(origin: string, mediaUrl: string, format: DirectFormat): string {
+  return `${origin}/api/shortcut?url=${encodeURIComponent(mediaUrl)}&format=${encodeURIComponent(format)}&download=1`;
+}
+
+export async function handleShortcutRequest(
+  request: Request,
+  options: {
+    endpoint?: string;
+    key?: string;
+    fetcher?: typeof fetch;
+  } = {},
+): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
+  if (request.method !== "GET" && request.method !== "POST") {
+    return jsonResponse({ ok: false, error: "Método não suportado. Use GET ou POST." }, 405);
+  }
+
+  const reqUrl = new URL(request.url);
+  let rawMediaUrl = reqUrl.searchParams.get("url")?.trim() || "";
+  let rawFormat = (reqUrl.searchParams.get("format")?.trim() || "auto").toLowerCase();
+  let wantDownload = ["1", "true", "yes"].includes(
+    (reqUrl.searchParams.get("download") || "").toLowerCase(),
+  );
+
+  if (request.method === "POST") {
+    try {
+      const body = (await request.json()) as {
+        url?: unknown;
+        format?: unknown;
+        download?: unknown;
+      };
+      if (typeof body.url === "string") rawMediaUrl = body.url.trim();
+      if (typeof body.format === "string") rawFormat = body.format.trim().toLowerCase();
+      if (body.download === true || body.download === "1" || body.download === "true") {
+        wantDownload = true;
+      }
+    } catch {
+      return jsonResponse({ ok: false, error: "JSON inválido no corpo da requisição." }, 400);
+    }
+  }
+
+  if (!rawMediaUrl) {
+    return jsonResponse({
+      ok: true,
+      service: "TrackFoundry Shortcut API",
+      platforms: SOCIAL_PLATFORMS,
+      formats: ["auto", "video", "audio", "photo"],
+      usage: {
+        json: `${reqUrl.origin}/api/shortcut?url=<LINK>&format=auto`,
+        directFile: `${reqUrl.origin}/api/shortcut?url=<LINK>&format=auto&download=1`,
+      },
+    });
+  }
+
+  const cleanUrl = sanitizeDirectMediaUrl(rawMediaUrl);
+  const platform = socialPlatform(cleanUrl);
+  if (!platform) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: "Link inválido ou plataforma ainda não suportada pelo TrackFoundry.",
+      },
+      400,
+    );
+  }
+
+  if (!["auto", "video", "audio", "photo"].includes(rawFormat)) {
+    return jsonResponse(
+      { ok: false, error: "Formato inválido. Use auto, video, audio ou photo." },
+      400,
+    );
+  }
+
+  const targetFormat: DirectFormat =
+    rawFormat === "auto" ? inferFormatForUrl(cleanUrl, platform) : (rawFormat as DirectFormat);
+
+  if (!PLATFORM_CAPABILITIES[platform].formats.includes(targetFormat)) {
+    return jsonResponse(
+      { ok: false, error: `Formato ${targetFormat} não disponível para ${platform}.` },
+      400,
+    );
+  }
+
+  const fetcher = options.fetcher ?? fetch;
+  const endpoint =
+    options.endpoint ??
+    process.env["DIRECT_RESOLVER_URL"] ??
+    process.env["MEDIA_RESOLVER_URL"] ??
+    DIRECT_RESOLVER_DEFAULT_URL;
+  const key = options.key ?? process.env["MEDIA_RESOLVER_KEY"];
+
+  const resolved = await resolveDirectMedia(
+    { url: cleanUrl, format: targetFormat },
+    { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) },
+    fetcher,
+  );
+
+  const items: ResolvedMediaItem[] = resolved.files?.length
+    ? resolved.files
+    : resolved.file
+      ? [
+          {
+            ...resolved.file,
+            kind: inferMediaKind(
+              resolved.file.url,
+              resolved.file.filename,
+              undefined,
+              targetFormat,
+            ),
+          },
+        ]
+      : [];
+
+  const primary = items[0];
+  if (!primary) {
+    return jsonResponse(
+      {
+        ok: false,
+        platform,
+        error: resolved.error || "Não foi possível preparar esta mídia no momento.",
+      },
+      422,
+    );
+  }
+
+  if (wantDownload) {
+    if (isProxyableMediaCdn(primary.url)) {
+      try {
+        const cdnRes = await fetcher(primary.url, {
+          signal: AbortSignal.timeout(15000),
+          referrerPolicy: "no-referrer",
+        });
+        if (cdnRes.ok) {
+          const contentType = cdnRes.headers.get("content-type") || "application/octet-stream";
+          const contentLength = Number(cdnRes.headers.get("content-length") || 0);
+          if (contentLength <= MAX_SHORTCUT_PROXY_BYTES) {
+            const bytes = await cdnRes.arrayBuffer();
+            if (bytes.byteLength > 0 && bytes.byteLength <= MAX_SHORTCUT_PROXY_BYTES) {
+              return new Response(bytes, {
+                status: 200,
+                headers: {
+                  "Content-Type": contentType.split(";")[0] || "application/octet-stream",
+                  "Content-Disposition": `attachment; filename="${safeAttachmentFilename(primary.filename)}"`,
+                  "Cache-Control": "no-store",
+                  ...CORS_HEADERS,
+                },
+              });
+            }
+          }
+        }
+      } catch {
+        /* fall through to redirect */
+      }
+    }
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: primary.url,
+        "Cache-Control": "no-store",
+        ...CORS_HEADERS,
+      },
+    });
+  }
+
+  const downloadUrl = resolveDownloadUrl(reqUrl.origin, cleanUrl, targetFormat);
+  return jsonResponse({
+    ok: true,
+    platform,
+    format: targetFormat,
+    kind: primary.kind,
+    url: primary.url,
+    downloadUrl,
+    filename: primary.filename,
+    items: items.map((item) => ({
+      url: item.url,
+      filename: item.filename,
+      kind: item.kind,
+    })),
+  });
+}
