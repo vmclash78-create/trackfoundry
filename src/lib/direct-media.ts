@@ -416,6 +416,35 @@ function sanitizeDirectFilename(
   return safeName.replace(/\\.[a-z0-9]{1,8}$/i, `.${ext}`);
 }
 
+export function normalizeCobaltPickerItems(
+  picker: Array<{ type?: string; url?: string; thumb?: string }>,
+  requestedFormat: MediaKind,
+): ResolvedMediaItem[] {
+  const validUrl = (raw: string | undefined): string | null => {
+    if (!raw) return null;
+    try {
+      const parsed = new URL(raw);
+      return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : null;
+    } catch { return null; }
+  };
+  const normalized = picker.flatMap((entry, index) => {
+    const url = validUrl(entry.url);
+    if (!url) return [];
+    const kind = inferMediaKind(url, undefined, entry.type, requestedFormat);
+    const thumb = validUrl(entry.thumb) || undefined;
+    return [{ url, filename: sanitizeDirectFilename(undefined, kind, url, index), kind, ...(thumb ? { thumb } : {}) }];
+  });
+  if (requestedFormat === "photo") {
+    const photos = normalized.filter((item) => item.kind === "photo");
+    if (photos.length) return photos;
+    return normalized.flatMap((item, index) => item.kind === "video" && item.thumb ? [{
+      url: item.thumb,
+      filename: sanitizeDirectFilename(undefined, "photo", item.thumb, index),
+      kind: "photo" as const,
+    }] : []);
+  }
+  return normalized.filter((item) => item.kind === requestedFormat);
+}
 function assertSafeMediaUrl(rawUrl: string): string {
   const parsed = new URL(rawUrl);
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
@@ -496,37 +525,17 @@ export async function requestClientDirectMediaBundle(
       (entry): entry is CobaltPickerEntry & { url: string } =>
         typeof entry?.url === "string" && entry.url.length > 0,
     );
-    const items: ResolvedMediaItem[] = validEntries.map((entry, idx) => {
-      const safeUrl = assertSafeMediaUrl(entry.url);
-      const kind: MediaKind = params.mode;
-      const safeThumb =
-        typeof entry.thumb === "string" && entry.thumb.startsWith("https://")
-          ? entry.thumb
-          : undefined;
-      return {
-        url: safeUrl,
-        filename: sanitizeDirectFilename(undefined, kind, safeUrl, idx),
-        kind,
-        ...(safeThumb ? { thumb: safeThumb } : {}),
-      };
-    });
-
-    const filtered =
-      params.mode === "photo"
-        ? items.filter((item) => item.kind === "photo")
-        : items;
-
-    const chosen = filtered.length ? filtered : items;
+    const chosen = normalizeCobaltPickerItems(validEntries, params.mode);
     if (chosen[0]) {
-      if (params.mode === "photo" && !filtered.length) {
-        throw new Error("Este link contém apenas vídeo. Selecione Vídeo MP4 ou Áudio MP3.");
-      }
       return {
         url: chosen[0].url,
         filename: chosen[0].filename,
         kind: chosen[0].kind,
         items: chosen,
       };
+    }
+    if (params.mode === "photo") {
+      throw new Error("Este link não disponibilizou uma foto nem uma capa de vídeo para baixar.");
     }
   }
 

@@ -715,6 +715,19 @@ describe("Independent social downloads", () => {
       ),
     ).rejects.toThrow("apenas vídeo");
   });
+  it("uses the actual picker type and exposes a video cover as a photo", async () => {
+    const { normalizeCobaltPickerItems } = await import("@/lib/direct-media");
+    const items = normalizeCobaltPickerItems(
+      [{ type: "video", url: "https://cdn.example.com/reel.mp4", thumb: "https://cdn.example.com/reel-cover.webp" }],
+      "photo",
+    );
+    expect(items).toEqual([{
+      url: "https://cdn.example.com/reel-cover.webp",
+      filename: expect.stringMatching(/^media_\d+\.webp$/),
+      kind: "photo",
+    }]);
+  });
+
   it("extracts Pinterest preview and falls back to pin image when Cobalt returns error.api.fetch.critical", async () => {
     expect(isProxyableMediaCdn("https://i.pinimg.com/originals/25/57/b3/test.jpg")).toBe(true);
     expect(isProxyableMediaCdn("https://i.redd.it/abc123.png")).toBe(true);
