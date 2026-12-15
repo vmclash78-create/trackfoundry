@@ -52,6 +52,69 @@ function resolveDownloadUrl(
   return `${origin}/api/shortcut?url=${encodeURIComponent(mediaUrl)}&format=${encodeURIComponent(format)}&download=1${indexSuffix}`;
 }
 
+const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
+
+async function resolveInstagramShareUrl(
+  rawUrl: string,
+  fetcher: typeof fetch,
+): Promise<string> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return rawUrl;
+  }
+
+  if (
+    parsed.protocol !== "https:" ||
+    !INSTAGRAM_HOSTS.has(parsed.hostname.toLowerCase()) ||
+    !/^\/share\/[\w-]+\/?$/.test(parsed.pathname)
+  ) {
+    return rawUrl;
+  }
+
+  try {
+    const response = await fetcher(parsed.href, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; TrackFoundry/1.0)",
+      },
+    });
+
+    const candidates = [response.url];
+    if (!response.url || new URL(response.url).pathname === parsed.pathname) {
+      const html = await response.text();
+      const canonical =
+        /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html)?.[1] ||
+        /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
+      if (canonical) candidates.push(canonical.replace(/&amp;/g, "&"));
+    }
+
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        const resolved = new URL(candidate, parsed.origin);
+        if (
+          resolved.protocol === "https:" &&
+          INSTAGRAM_HOSTS.has(resolved.hostname.toLowerCase()) &&
+          socialPlatform(resolved.href) === "Instagram"
+        ) {
+          return resolved.href;
+        }
+      } catch {
+        // Ignore malformed redirect and metadata candidates.
+      }
+    }
+  } catch {
+    // Preserve the original URL so the API can return its normal validation error.
+  }
+
+  return rawUrl;
+}
+
 export async function handleShortcutRequest(
   request: Request,
   options: {
@@ -119,7 +182,10 @@ export async function handleShortcutRequest(
     });
   }
 
-  const cleanUrl = sanitizeDirectMediaUrl(extractSharedUrl(rawMediaUrl));
+  const fetcher = options.fetcher ?? fetch;
+  const extractedUrl = extractSharedUrl(rawMediaUrl);
+  const expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  const cleanUrl = sanitizeDirectMediaUrl(expandedUrl);
   const platform = socialPlatform(cleanUrl);
   if (!platform) {
     return jsonResponse(
@@ -148,7 +214,6 @@ export async function handleShortcutRequest(
     );
   }
 
-  const fetcher = options.fetcher ?? fetch;
   const endpoint =
     options.endpoint ??
     process.env["DIRECT_RESOLVER_URL"] ??
