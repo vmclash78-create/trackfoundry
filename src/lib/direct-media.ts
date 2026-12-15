@@ -400,7 +400,7 @@ function inferImageExtension(rawUrl: string): string {
   return "jpg";
 }
 
-function sanitizeDirectFilename(
+export function sanitizeDirectFilename(
   name: string | undefined,
   kind: MediaKind,
   rawUrl = "",
@@ -413,7 +413,7 @@ function sanitizeDirectFilename(
   const safeName = [...name.trim()]
     .map((ch) => (ch === "\\" || ch === "/" || ch.charCodeAt(0) < 32 ? "_" : ch))
     .join("");
-  return safeName.replace(/\\.[a-z0-9]{1,8}$/i, `.${ext}`);
+  return safeName.replace(/\.[a-z0-9]{1,8}$/i, `.${ext}`);
 }
 
 export function normalizeCobaltPickerItems(
