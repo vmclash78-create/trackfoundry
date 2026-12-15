@@ -82,7 +82,7 @@
   --secondary-foreground: #F2F7F4;
   --muted: #101816;
   --muted-foreground: #94A3B8;
-  --accent: #0B2552;
+  --accent: #12352B;
   --accent-foreground: #F2F7F4;
   --destructive: oklch(0.68 0.17 24);
   --destructive-foreground: #FFFFFF;
@@ -160,19 +160,19 @@
   }
 
   .sf-well {
-    border: 1px solid rgba(18, 59, 117, 0.9);
+    border: 1px solid rgba(41, 68, 60, 0.9);
     background: rgba(8, 18, 14, 0.92);
     box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.45);
   }
 
   .sf-pill-track {
     border: 1px solid #293B36;
-    background: rgba(2, 8, 23, 0.88);
+    background: rgba(5, 9, 8, 0.88);
     box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.55);
   }
 
   .sf-btn-electric {
-    border: 1px solid rgba(56, 189, 248, 0.38);
+    border: 1px solid rgba(0, 223, 165, 0.38);
     background: linear-gradient(135deg, #08785D 0%, #009E76 52%, #00C995 100%);
     color: #FFFFFF;
     box-shadow:
