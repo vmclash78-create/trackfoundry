@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { parseOfficialIcloudShortcutUrl } from "@/lib/ios-shortcut";
 import { handleShortcutRequest } from "@/lib/shortcut.server";
 
 describe("iOS Shortcut API (/api/shortcut)", () => {
@@ -139,5 +140,93 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     );
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("https://cdn.example.com/video.mp4");
+  });
+
+  it("extracts shared text URLs, returns HTTP 200 error payloads with shortcut=1, and supports carousel index download", async () => {
+    const iosErrRes = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.pages.dev/api/shortcut?url=https://evil.test/video&shortcut=1",
+      ),
+    );
+    expect(iosErrRes.status).toBe(200);
+    const errBody = (await iosErrRes.json()) as { ok: boolean; error: string };
+    expect(errBody.ok).toBe(false);
+    expect(errBody.error).toContain("Link inválido");
+
+    const pickerFetcher = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "picker",
+          picker: [
+            { type: "photo", url: "https://cdn.example.com/p1.jpg" },
+            { type: "photo", url: "https://cdn.example.com/p2.jpg" },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const jsonRes = await handleShortcutRequest(
+      new Request(
+        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent(
+          "Confira esse post https://www.instagram.com/p/AbCdEf123/",
+        )}&format=auto&shortcut=1`,
+      ),
+      { endpoint: "https://resolver.example/", fetcher: pickerFetcher },
+    );
+    expect(jsonRes.status).toBe(200);
+    const body = (await jsonRes.json()) as {
+      ok: boolean;
+      kind: string;
+      items: Array<{ url: string; downloadUrl: string }>;
+    };
+    expect(body.ok).toBe(true);
+    expect(body.kind).toBe("photo");
+    expect(body.items).toHaveLength(2);
+    expect(body.items[0]?.downloadUrl).toContain("download=1");
+    expect(body.items[1]?.downloadUrl).toContain("index=1");
+
+    const secondItemFetcher = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "picker",
+          picker: [
+            { type: "photo", url: "https://cdn.example.com/p1.jpg" },
+            { type: "photo", url: "https://cdn.example.com/p2.jpg" },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const secondItemRes = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.pages.dev/api/shortcut?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FAbCdEf123%2F&format=photo&download=1&index=1",
+      ),
+      { endpoint: "https://resolver.example/", fetcher: secondItemFetcher },
+    );
+    expect(secondItemRes.status).toBe(302);
+    expect(secondItemRes.headers.get("Location")).toBe("https://cdn.example.com/p2.jpg");
+  });
+
+  it("validates official Apple iCloud Shortcut URLs and rejects placeholders", () => {
+    expect(
+      parseOfficialIcloudShortcutUrl(
+        "https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567",
+      ),
+    ).toBe("https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567");
+    expect(
+      parseOfficialIcloudShortcutUrl("https://icloud.com/shortcuts/abcdef1234567890abcdef/"),
+    ).toBe("https://www.icloud.com/shortcuts/abcdef1234567890abcdef");
+    expect(
+      parseOfficialIcloudShortcutUrl("https://www.icloud.com/shortcuts/0000000000000000"),
+    ).toBeNull();
+    expect(
+      parseOfficialIcloudShortcutUrl("https://www.icloud.com/shortcuts/placeholder123456"),
+    ).toBeNull();
+    expect(
+      parseOfficialIcloudShortcutUrl("https://evil.test/shortcuts/abcdef1234567890"),
+    ).toBeNull();
+    expect(parseOfficialIcloudShortcutUrl("")).toBeNull();
   });
 });

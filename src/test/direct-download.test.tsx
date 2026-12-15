@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectDownload } from "@/components/direct-download";
+import { IosShortcutGuide } from "@/components/ios-shortcut-guide";
 
 const serverResolveMock = vi.fn();
 const serverPreviewMock = vi.fn();
@@ -254,5 +255,34 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
     const images = document.querySelectorAll("img");
     expect(images).toHaveLength(2);
     expect(document.querySelectorAll("video")).toHaveLength(0);
+  });
+
+  it("renders clean Atalho para iPhone card without exposed endpoints or manual blocks, and links directly when iCloud URL is published", () => {
+    const { rerender } = render(<IosShortcutGuide shortcutUrl={null} />);
+
+    expect(screen.getByRole("heading", { name: "Atalho para iPhone" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Baixe vídeos, fotos e músicas diretamente pelo menu Compartilhar do seu iPhone com o TrackFoundry.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Instalação rápida pelo aplicativo Atalhos da Apple."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\/api\/shortcut/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Obter Conteúdo de URL/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Copiar/i })).not.toBeInTheDocument();
+
+    const unpublishedButton = screen.getByRole("button", {
+      name: /Usar no iPhone \(Atalho iOS\)/i,
+    });
+    expect(unpublishedButton).toBeDisabled();
+
+    const realLookingValidUrl = "https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567";
+    rerender(<IosShortcutGuide shortcutUrl={realLookingValidUrl} />);
+
+    const directLink = screen.getByRole("link", { name: /Usar no iPhone \(Atalho iOS\)/i });
+    expect(directLink).toHaveAttribute("href", realLookingValidUrl);
+    expect(screen.queryByText(/pendente de ativação/i)).not.toBeInTheDocument();
   });
 });

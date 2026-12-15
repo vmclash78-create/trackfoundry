@@ -88,7 +88,7 @@ export function PreviewPlayer({ track, onClose }: { track: MusicTrack; onClose: 
       <Button
         variant="default"
         size="icon"
-        className="size-8 shrink-0 rounded-full shadow-[0_0_20px_oklch(0.785_0.142_202_/_0.3)] active:scale-[0.97] sm:size-9"
+        className="sf-btn-electric size-8 shrink-0 rounded-full text-white active:scale-[0.97] sm:size-9"
         disabled={status === "error"}
         aria-label={status === "playing" ? "Pausar prévia" : "Reproduzir prévia"}
         onClick={toggle}
@@ -236,7 +236,7 @@ export function PreviewPlayer({ track, onClose }: { track: MusicTrack; onClose: 
                   />
                 ) : (
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-secondary">
-                    <Music2 className="size-5 text-primary" />
+                    <Music2 className="size-5 text-[#38BDF8]" />
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
@@ -279,7 +279,7 @@ export function PreviewPlayer({ track, onClose }: { track: MusicTrack; onClose: 
               />
             ) : (
               <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-secondary">
-                <Music2 className="size-5 text-primary" />
+                <Music2 className="size-5 text-[#38BDF8]" />
               </div>
             )}
             <div className="min-w-0 flex-1">

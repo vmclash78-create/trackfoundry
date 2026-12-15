@@ -42,11 +42,11 @@ export function Personalization({
               }
               className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-medium transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
                 active
-                  ? "border border-primary/45 bg-primary/18 text-foreground shadow-sm"
-                  : "border border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                  ? "border border-[#008CFF]/60 bg-[#0754D8]/25 text-foreground shadow-sm"
+                  : "border border-transparent text-muted-foreground hover:bg-[#081B3A] hover:text-foreground"
               }`}
             >
-              <Icon className={`size-3.5 ${active ? "text-primary" : ""}`} />
+              <Icon className={`size-3.5 ${active ? "text-[#38BDF8]" : ""}`} />
               <span>{label}</span>
             </button>
           );
@@ -87,15 +87,15 @@ export function Personalization({
           >
             Capa / logo do Pen Drive
           </label>
-          <label className="group flex min-h-24 cursor-pointer items-center gap-3.5 rounded-xl border border-dashed border-border bg-muted/35 p-3.5 transition-colors hover:border-primary/60 hover:bg-muted/55 focus-within:ring-2 focus-within:ring-ring">
+          <label className="group flex min-h-24 cursor-pointer items-center gap-3.5 rounded-xl border border-dashed border-[#123B75] bg-[#06132B]/70 p-3.5 transition-colors hover:border-[#008CFF]/70 hover:bg-[#081B3A] focus-within:ring-2 focus-within:ring-ring">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt="Capa personalizada"
-                className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
+                className="h-14 w-14 shrink-0 rounded-lg border border-[#123B75] object-cover"
               />
             ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-secondary/70 text-primary transition-colors group-hover:border-primary/40">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-[#123B75] bg-[#081B3A] text-[#38BDF8] transition-colors group-hover:border-[#008CFF]/50">
                 <ImagePlus className="h-6 w-6" />
               </span>
             )}

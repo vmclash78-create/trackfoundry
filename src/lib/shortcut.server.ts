@@ -36,8 +36,20 @@ function safeAttachmentFilename(filename: string): string {
   return cleaned || "trackfoundry_media";
 }
 
-function resolveDownloadUrl(origin: string, mediaUrl: string, format: DirectFormat): string {
-  return `${origin}/api/shortcut?url=${encodeURIComponent(mediaUrl)}&format=${encodeURIComponent(format)}&download=1`;
+function extractSharedUrl(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /https?:\/\/[^\s<>"')]+/i.exec(trimmed);
+  return match ? match[0].replace(/[.,;!?]+$/, "") : trimmed;
+}
+
+function resolveDownloadUrl(
+  origin: string,
+  mediaUrl: string,
+  format: DirectFormat,
+  index = 0,
+): string {
+  const indexSuffix = index > 0 ? `&index=${index}` : "";
+  return `${origin}/api/shortcut?url=${encodeURIComponent(mediaUrl)}&format=${encodeURIComponent(format)}&download=1${indexSuffix}`;
 }
 
 export async function handleShortcutRequest(
@@ -62,6 +74,10 @@ export async function handleShortcutRequest(
   let wantDownload = ["1", "true", "yes"].includes(
     (reqUrl.searchParams.get("download") || "").toLowerCase(),
   );
+  let rawIndex = Number.parseInt(reqUrl.searchParams.get("index") || "0", 10);
+  let iosClientMode = ["1", "true", "yes"].includes(
+    (reqUrl.searchParams.get("shortcut") || "").toLowerCase(),
+  );
 
   if (request.method === "POST") {
     try {
@@ -69,16 +85,26 @@ export async function handleShortcutRequest(
         url?: unknown;
         format?: unknown;
         download?: unknown;
+        index?: unknown;
+        shortcut?: unknown;
       };
       if (typeof body.url === "string") rawMediaUrl = body.url.trim();
       if (typeof body.format === "string") rawFormat = body.format.trim().toLowerCase();
       if (body.download === true || body.download === "1" || body.download === "true") {
         wantDownload = true;
       }
+      if (typeof body.index === "number" && Number.isInteger(body.index) && body.index >= 0) {
+        rawIndex = body.index;
+      }
+      if (body.shortcut === true || body.shortcut === "1" || body.shortcut === "true") {
+        iosClientMode = true;
+      }
     } catch {
       return jsonResponse({ ok: false, error: "JSON inválido no corpo da requisição." }, 400);
     }
   }
+
+  const errorStatus = (httpStatus: number) => (iosClientMode ? 200 : httpStatus);
 
   if (!rawMediaUrl) {
     return jsonResponse({
@@ -93,7 +119,7 @@ export async function handleShortcutRequest(
     });
   }
 
-  const cleanUrl = sanitizeDirectMediaUrl(rawMediaUrl);
+  const cleanUrl = sanitizeDirectMediaUrl(extractSharedUrl(rawMediaUrl));
   const platform = socialPlatform(cleanUrl);
   if (!platform) {
     return jsonResponse(
@@ -101,14 +127,14 @@ export async function handleShortcutRequest(
         ok: false,
         error: "Link inválido ou plataforma ainda não suportada pelo TrackFoundry.",
       },
-      400,
+      errorStatus(400),
     );
   }
 
   if (!["auto", "video", "audio", "photo"].includes(rawFormat)) {
     return jsonResponse(
       { ok: false, error: "Formato inválido. Use auto, video, audio ou photo." },
-      400,
+      errorStatus(400),
     );
   }
 
@@ -118,7 +144,7 @@ export async function handleShortcutRequest(
   if (!PLATFORM_CAPABILITIES[platform].formats.includes(targetFormat)) {
     return jsonResponse(
       { ok: false, error: `Formato ${targetFormat} não disponível para ${platform}.` },
-      400,
+      errorStatus(400),
     );
   }
 
@@ -152,7 +178,9 @@ export async function handleShortcutRequest(
         ]
       : [];
 
-  const primary = items[0];
+  const itemIndex =
+    Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < items.length ? rawIndex : 0;
+  const primary = items[itemIndex] ?? items[0];
   if (!primary) {
     return jsonResponse(
       {
@@ -160,7 +188,7 @@ export async function handleShortcutRequest(
         platform,
         error: resolved.error || "Não foi possível preparar esta mídia no momento.",
       },
-      422,
+      errorStatus(422),
     );
   }
 
@@ -203,7 +231,7 @@ export async function handleShortcutRequest(
     });
   }
 
-  const downloadUrl = resolveDownloadUrl(reqUrl.origin, cleanUrl, targetFormat);
+  const downloadUrl = resolveDownloadUrl(reqUrl.origin, cleanUrl, targetFormat, itemIndex);
   return jsonResponse({
     ok: true,
     platform,
@@ -212,10 +240,11 @@ export async function handleShortcutRequest(
     url: primary.url,
     downloadUrl,
     filename: primary.filename,
-    items: items.map((item) => ({
+    items: items.map((item, idx) => ({
       url: item.url,
       filename: item.filename,
       kind: item.kind,
+      downloadUrl: resolveDownloadUrl(reqUrl.origin, cleanUrl, targetFormat, idx),
     })),
   });
 }
