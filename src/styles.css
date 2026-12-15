@@ -59,41 +59,41 @@
 
 :root,
 .dark {
-  --sf-navy: #090C12;
-  --sf-navy-secondary: #111722;
-  --sf-surface: #151D29;
-  --sf-blue-primary: #315FAD;
-  --sf-blue-electric: #4A83D8;
-  --sf-blue-royal: #244B87;
-  --sf-blue-light: #83A7DE;
-  --sf-border: #303A4A;
+  --sf-navy: #080D0C;
+  --sf-navy-secondary: #101816;
+  --sf-surface: #141F1C;
+  --sf-blue-primary: #00B88A;
+  --sf-blue-electric: #00DFA5;
+  --sf-blue-royal: #08785D;
+  --sf-blue-light: #8BDCC2;
+  --sf-border: #293B36;
 
   color-scheme: dark;
   --radius: 0.625rem;
-  --background: #090C12;
-  --foreground: #F8FAFC;
-  --card: #151D29;
-  --card-foreground: #F8FAFC;
-  --popover: #111722;
-  --popover-foreground: #F8FAFC;
-  --primary: #315FAD;
+  --background: #080D0C;
+  --foreground: #F2F7F4;
+  --card: #141F1C;
+  --card-foreground: #F2F7F4;
+  --popover: #101816;
+  --popover-foreground: #F2F7F4;
+  --primary: #00B88A;
   --primary-foreground: #FFFFFF;
-  --secondary: #111722;
-  --secondary-foreground: #F8FAFC;
-  --muted: #111722;
+  --secondary: #101816;
+  --secondary-foreground: #F2F7F4;
+  --muted: #101816;
   --muted-foreground: #94A3B8;
-  --accent: #0B2552;
-  --accent-foreground: #F8FAFC;
+  --accent: #12352B;
+  --accent-foreground: #F2F7F4;
   --destructive: oklch(0.68 0.17 24);
   --destructive-foreground: #FFFFFF;
-  --border: #303A4A;
-  --input: #303A4A;
-  --ring: #4A83D8;
-  --chart-1: #4A83D8;
-  --chart-2: #83A7DE;
-  --chart-3: #244B87;
-  --chart-4: #303A4A;
-  --chart-5: #F8FAFC;
+  --border: #293B36;
+  --input: #293B36;
+  --ring: #00DFA5;
+  --chart-1: #00DFA5;
+  --chart-2: #8BDCC2;
+  --chart-3: #08785D;
+  --chart-4: #293B36;
+  --chart-5: #F2F7F4;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -131,17 +131,17 @@
 }
 
 @layer components {
-  /* Charcoal studio backdrop with restrained blue accents */
+  /* Charcoal studio backdrop with restrained emerald accents */
   .sf-studio-bg {
-    background-color: #090C12;
+    background-color: #080D0C;
     background-image:
       radial-gradient(ellipse 72% 44% at 50% -8%, rgba(74, 131, 216, 0.07), transparent 70%),
       radial-gradient(ellipse 52% 36% at 88% 12%, rgba(74, 131, 216, 0.045), transparent 72%),
-      linear-gradient(180deg, #090C12 0%, #111722 100%);
+      linear-gradient(180deg, #080D0C 0%, #101816 100%);
   }
 
   .sf-panel {
-    border: 1px solid #303A4A;
+    border: 1px solid #293B36;
     background: linear-gradient(180deg, rgba(8, 27, 58, 0.94), rgba(6, 19, 43, 0.98));
     box-shadow:
       inset 0 1px 0 rgba(131, 167, 222, 0.035),
@@ -149,31 +149,31 @@
   }
 
   .sf-panel-elevated {
-    border: 1px solid #303A4A;
+    border: 1px solid #293B36;
     background:
       radial-gradient(circle at 86% 0%, rgba(74, 131, 216, 0.045), transparent 48%),
-      linear-gradient(180deg, #151D29 0%, #111722 100%);
+      linear-gradient(180deg, #141F1C 0%, #101816 100%);
     box-shadow:
       inset 0 1px 0 rgba(131, 167, 222, 0.05),
       0 24px 60px rgba(2, 8, 23, 0.65),
-      0 0 36px rgba(0, 107, 255, 0.08);
+      0 0 36px rgba(0, 223, 165, 0.045);
   }
 
   .sf-well {
-    border: 1px solid rgba(18, 59, 117, 0.9);
+    border: 1px solid rgba(41, 68, 60, 0.9);
     background: rgba(6, 19, 43, 0.92);
     box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.45);
   }
 
   .sf-pill-track {
-    border: 1px solid #303A4A;
-    background: rgba(2, 8, 23, 0.88);
+    border: 1px solid #293B36;
+    background: rgba(5, 9, 8, 0.88);
     box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.55);
   }
 
   .sf-btn-electric {
-    border: 1px solid rgba(56, 189, 248, 0.38);
-    background: linear-gradient(135deg, #244B87 0%, #315FAD 52%, #4A83D8 100%);
+    border: 1px solid rgba(0, 223, 165, 0.38);
+    background: linear-gradient(135deg, #08785D 0%, #00B88A 52%, #00DFA5 100%);
     color: #FFFFFF;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.18),
@@ -193,11 +193,11 @@
   }
 
   .sf-card-selected {
-    border-color: #4A83D8;
+    border-color: #00DFA5;
     background:
       radial-gradient(circle at 90% 10%, rgba(74, 131, 216, 0.08), transparent 60%),
       linear-gradient(180deg, rgba(7, 84, 216, 0.28) 0%, rgba(8, 27, 58, 0.96) 100%);
-    color: #F8FAFC;
+    color: #F2F7F4;
     box-shadow:
       inset 0 1px 0 rgba(131, 167, 222, 0.08),
       0 0 24px rgba(74, 131, 216, 0.06);
@@ -206,10 +206,10 @@
   .sf-input {
     width: 100%;
     min-width: 0;
-    border: 1px solid #303A4A;
+    border: 1px solid #293B36;
     border-radius: var(--radius);
-    background: linear-gradient(180deg, #090C12, #111722);
-    color: #F8FAFC;
+    background: linear-gradient(180deg, #080D0C, #101816);
+    color: #F2F7F4;
     padding: 0.78rem 0.95rem;
     font-size: 0.95rem;
     outline: none;
@@ -229,7 +229,7 @@
   }
 
   .sf-input:focus-visible {
-    border-color: #4A83D8;
+    border-color: #00DFA5;
     box-shadow:
       inset 0 1px 2px rgba(2, 8, 23, 0.3),
       0 0 0 3px rgba(74, 131, 216, 0.12);
