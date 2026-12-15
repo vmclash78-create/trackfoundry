@@ -25,6 +25,7 @@ import {
   sanitizeDirectMediaUrl,
   SOCIAL_PLATFORMS,
   socialPlatform,
+  sanitizeDirectFilename,
   type DirectFormat,
   type DirectMediaInput,
   type MediaKind,
@@ -222,6 +223,19 @@ export function DirectDownload({
 
         if (abort.signal.aborted || seq !== requestSeq.current) return;
 
+        if (
+          parsed.data.format === "photo" &&
+          items.every((item) => item.kind !== "photo") &&
+          preview.data?.preview?.thumbnail
+        ) {
+          const coverUrl = preview.data.preview.thumbnail;
+          items = [{
+            url: coverUrl,
+            filename: sanitizeDirectFilename(undefined, "photo", coverUrl),
+            kind: "photo",
+          }];
+        }
+
         const resolvedList: PreparedFile[] = [];
         const createdBlobs: string[] = [];
 
@@ -291,7 +305,7 @@ export function DirectDownload({
         }
       }
     },
-    [resolve, proxyMediaBlob, replaceBlobUrls],
+    [resolve, proxyMediaBlob, replaceBlobUrls, preview.data?.preview?.thumbnail],
   );
 
   const platform = socialPlatform(url.trim());
