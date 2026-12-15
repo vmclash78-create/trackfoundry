@@ -209,6 +209,46 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(secondItemRes.headers.get("Location")).toBe("https://cdn.example.com/p2.jpg");
   });
 
+  it("returns the complete item contract consumed by the iOS shortcut", async () => {
+    const resolver = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: "picker",
+          picker: [
+            { type: "video", url: "https://cdn.example.com/clip.mp4" },
+            { type: "photo", url: "https://cdn.example.com/cover.jpg" },
+            { type: "audio", url: "https://cdn.example.com/sound.mp3" },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const response = await handleShortcutRequest(
+      new Request(
+        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent("https://www.instagram.com/p/AbCdEf123/")}&format=auto&shortcut=1`,
+      ),
+      { endpoint: "https://resolver.example/", fetcher: resolver },
+    );
+
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as {
+      ok: boolean;
+      kind: string;
+      downloadUrl: string;
+      items: Array<{ kind: string; filename: string; downloadUrl: string }>;
+    };
+
+    expect(payload.ok).toBe(true);
+    expect(payload.downloadUrl).toContain("download=1");
+    expect(payload.items).toHaveLength(3);
+    expect(payload.items.map((item) => item.kind)).toEqual(["video", "photo", "audio"]);
+    expect(payload.items.every((item) => item.filename.length > 0)).toBe(true);
+    expect(payload.items.every((item) => item.downloadUrl.includes("download=1"))).toBe(true);
+    expect(payload.items[1]?.downloadUrl).toContain("index=1");
+    expect(payload.items[2]?.downloadUrl).toContain("index=2");
+  });
+
   it("validates official Apple iCloud Shortcut URLs and rejects placeholders", () => {
     expect(
       parseOfficialIcloudShortcutUrl(
