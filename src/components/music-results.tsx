@@ -61,8 +61,8 @@ export function MusicResults({
               style={{ animationDelay: `${Math.min(index % 20, 10) * 30}ms` }}
               className={`sf-row group flex items-start gap-3 rounded-xl border p-3 transition-colors ${
                 isSelected
-                  ? "border-[#008CFF]/55 bg-[#0754D8]/20"
-                  : "border-transparent bg-[#06132B]/55 hover:border-[#123B75] hover:bg-[#081B3A]"
+                  ? "border-[#00DFA5]/55 bg-[#075A43]/20"
+                  : "border-transparent bg-[#0A1512]/55 hover:border-[#29443C] hover:bg-[#0B1915]"
               }`}
             >
               <Checkbox
@@ -102,7 +102,7 @@ export function MusicResults({
                   )}
                 </p>
                 {names.has(track.id) && (
-                  <p className="mt-1.5 inline-block max-w-full truncate rounded-md border border-[#008CFF]/35 bg-[#0754D8]/20 px-2 py-0.5 font-mono text-[11px] text-[#38BDF8]">
+                  <p className="mt-1.5 inline-block max-w-full truncate rounded-md border border-[#00DFA5]/35 bg-[#075A43]/20 px-2 py-0.5 font-mono text-[11px] text-[#00E5A8]">
                     {names.get(track.id)}
                   </p>
                 )}

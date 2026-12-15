@@ -42,7 +42,7 @@ export function SelectedList({
       </div>
       {!tracks.length ? (
         <div className="sf-well flex items-center gap-3 rounded-xl px-4 py-4 text-sm text-muted-foreground">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#123B75] bg-[#081B3A] text-[#38BDF8]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#29443C] bg-[#0B1915] text-[#00E5A8]">
             <ListMusic className="h-4 w-4" />
           </span>
           <p className="text-xs leading-relaxed sm:text-sm">
@@ -75,7 +75,7 @@ export function SelectedList({
                   )}
                 </p>
                 {names.has(track.id) && (
-                  <p className="mt-1 truncate font-mono text-[11px] text-[#38BDF8]">
+                  <p className="mt-1 truncate font-mono text-[11px] text-[#00E5A8]">
                     {names.get(track.id)}
                   </p>
                 )}
