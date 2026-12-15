@@ -1,6 +1,7 @@
 import {
   directMediaSchema,
   inferMediaKind,
+  normalizeCobaltPickerItems,
   parseResolvedFile,
   socialPlatform,
   type DirectMediaInput,
@@ -215,33 +216,16 @@ export async function resolveDirectMedia(
       };
     }
     if (json.status === "picker" && Array.isArray(json.picker) && json.picker.length > 0) {
-      const items: ResolvedMediaItem[] = json.picker
-        .filter((item): item is { type?: string; url: string } => {
-          if (typeof item?.url !== "string" || !item.url) return false;
-          try {
-            const parsedUrl = new URL(item.url);
-            return parsedUrl.protocol === "https:" && !parsedUrl.username && !parsedUrl.password;
-          } catch {
-            return false;
-          }
-        })
-        .map((item, idx) => {
-          const kind = data.format;
-          const ext = kind === "photo" ? "jpg" : kind === "audio" ? "mp3" : "mp4";
-          return {
-            url: item.url,
-            filename: `media_${Date.now()}${idx > 0 ? `_${idx + 1}` : ""}.${ext}`,
-            kind,
-          };
-        });
-      const chosen =
-        data.format === "photo" ? items.filter((item) => item.kind === "photo") : items;
-      if (chosen[0]) {
+      const items = normalizeCobaltPickerItems(json.picker, data.format);
+      if (items[0]) {
         return {
-          file: { url: chosen[0].url, filename: chosen[0].filename },
-          files: chosen,
+          file: { url: items[0].url, filename: items[0].filename },
+          files: items,
           error: null,
         };
+      }
+      if (data.format === "photo") {
+        return { file: null, error: "Este link não disponibilizou uma foto nem uma capa de vídeo para baixar." };
       }
     }
     const resolved = parseResolvedFile(json, endpoint.origin, data.format);
