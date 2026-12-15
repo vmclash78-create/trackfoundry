@@ -150,6 +150,11 @@ export function DirectDownload({
   const lastDetectedUrl = useRef("");
   const resolve = useServerFn(resolveDirectMediaFn);
   const proxyMediaBlob = useServerFn(proxyMediaBlobFn);
+  const fetchPreview = useServerFn(previewDirectMediaFn);
+  const preview = useMutation({
+    mutationFn: (link: string) => fetchPreview({ data: { url: link } }),
+  });
+  const { mutate: loadPreview, reset: clearPreview } = preview;
 
   const replaceBlobUrls = useCallback((nextBlobUrls: string[]) => {
     const keep = new Set(nextBlobUrls);
@@ -310,11 +315,6 @@ export function DirectDownload({
 
   const platform = socialPlatform(url.trim());
   const capability = platform ? PLATFORM_CAPABILITIES[platform] : null;
-  const fetchPreview = useServerFn(previewDirectMediaFn);
-  const preview = useMutation({
-    mutationFn: (link: string) => fetchPreview({ data: { url: link } }),
-  });
-  const { mutate: loadPreview, reset: clearPreview } = preview;
 
   const handleUrlChange = (nextUrl: string) => {
     setUrl(nextUrl);
