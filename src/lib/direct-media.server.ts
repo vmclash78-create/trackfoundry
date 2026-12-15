@@ -9,6 +9,58 @@ import {
 } from "./direct-media";
 import { buildPinterestResolvedItems, extractPinterestPinMedia } from "./pinterest.server";
 
+const INSTAGRAM_SHARE_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
+
+async function expandInstagramShareUrl(rawUrl: string, request: typeof fetch): Promise<string> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return rawUrl;
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    !INSTAGRAM_SHARE_HOSTS.has(parsed.hostname.toLowerCase()) ||
+    !/^\\/share\\/[\\w-]+\\/?$/.test(parsed.pathname)
+  ) return rawUrl;
+
+  try {
+    const response = await request(parsed.href, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; TrackFoundry/1.0)",
+      },
+    });
+    const candidates = [response.url];
+    if (!response.url || new URL(response.url).pathname === parsed.pathname) {
+      const html = await response.text();
+      const canonical =
+        /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html)?.[1] ||
+        /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
+      if (canonical) candidates.push(canonical.replace(/&amp;/g, "&"));
+    }
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        const resolved = new URL(candidate, parsed.origin);
+        if (
+          resolved.protocol === "https:" &&
+          INSTAGRAM_SHARE_HOSTS.has(resolved.hostname.toLowerCase()) &&
+          socialPlatform(resolved.href) === "Instagram"
+        ) return resolved.href;
+      } catch {
+        // Ignore malformed redirect or metadata candidates.
+      }
+    }
+  } catch {
+    // Keep original URL; the resolver will return a useful error.
+  }
+  return rawUrl;
+}
+
 async function resolveDirectFallback(
   input: DirectMediaInput,
   request: typeof fetch,
@@ -50,7 +102,9 @@ export async function resolveDirectMedia(
   config: { endpoint?: string; key?: string },
   request: typeof fetch = fetch,
 ): Promise<DirectMediaResult> {
-  const data = directMediaSchema.parse(input);
+  const parsedInput = directMediaSchema.parse(input);
+  const expandedUrl = await expandInstagramShareUrl(parsedInput.url, request);
+  const data: DirectMediaInput = { ...parsedInput, url: expandedUrl };
   if (!config.endpoint) {
     const directFallback = await resolveDirectFallback(data, request);
     if (directFallback) return directFallback;

@@ -20,6 +20,7 @@ describe("Independent social downloads", () => {
   it("detects only supported public video link shapes", () => {
     expect(socialPlatform(input.url)).toBe("TikTok");
     expect(socialPlatform("https://www.instagram.com/reel/abc_123/")).toBe("Instagram");
+    expect(socialPlatform("https://www.instagram.com/share/F0_ni75l3")).toBe("Instagram");
     expect(socialPlatform("https://youtu.be/abcdefghijk")).toBe("YouTube");
     expect(socialPlatform("https://vm.tiktok.com/abc123/")).toBe("TikTok");
     expect(socialPlatform("https://x.com/usuario/status/184000111222333444")).toBe("Twitter/X");
