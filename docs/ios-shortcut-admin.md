@@ -81,7 +81,7 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
 
 ---
 
-## 4. Ativar o link no site TrackFoundry
+## 3. Ativar o link no site TrackFoundry
 
 Configure a variável de ambiente de build `VITE_IOS_SHORTCUT_URL` com o link real gerado pela Apple:
 
