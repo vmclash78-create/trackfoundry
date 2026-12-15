@@ -17,8 +17,8 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
     <div className="sf-panel-elevated sf-reveal sf-delay-2 mt-5 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#008CFF]/40 bg-[#0754D8]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#38BDF8]">
-            <Smartphone className="size-3 text-[#38BDF8]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00DFA5]/40 bg-[#075A43]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#00E5A8]">
+            <Smartphone className="size-3 text-[#00E5A8]" />
             iOS 15+ · Atalhos da Apple
           </div>
           <h3 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
@@ -59,7 +59,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             Instalação rápida pelo aplicativo Atalhos da Apple.
           </p>
           {!officialUrl && (
-            <p className="mt-1 text-center text-[11px] text-[#38BDF8]/90 sm:text-right">
+            <p className="mt-1 text-center text-[11px] text-[#00E5A8]/90 sm:text-right">
               Publicação oficial no iCloud pendente de ativação pelo administrador.
             </p>
           )}
@@ -69,7 +69,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="sf-well rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <CheckCircle2 className="size-3.5 text-[#38BDF8]" />
+            <CheckCircle2 className="size-3.5 text-[#00E5A8]" />
             <span>Compatibilidade</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
@@ -80,7 +80,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
 
         <div className="sf-well rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Share className="size-3.5 text-[#38BDF8]" />
+            <Share className="size-3.5 text-[#00E5A8]" />
             <span>Como usar após instalar</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
