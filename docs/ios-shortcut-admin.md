@@ -54,7 +54,7 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
    - **Repetir com Cada Item** em `items`:
      - **Obter Valor do Dicionário** para a chave `downloadUrl` no `Item de Repetição`.
      - **Obter Valor do Dicionário** para a chave `kind` no `Item de Repetição`.
-     - **Obter Conteúdo de URL** (`GET`) em `downloadUrl` (baixa os bytes já com `Content-Disposition` e `Content-Type`).
+     - **Obter Conteúdo de URL** (`GET`) em `downloadUrl`. A API entrega os bytes diretamente quando consegue fazer proxy seguro (por exemplo, CDNs de imagens suportadas) e, nos demais casos, redireciona para a URL HTTPS do arquivo. O Atalhos deve consumir a resposta final como arquivo; o nome/MIME podem depender dos cabeçalhos enviados pela CDN.
      - **Se `kind` for exatamente `audio`**:
        - **Salvar Arquivo** (`Save File`) para guardar o MP3 no app **Arquivos** (iCloud Drive / No Meu iPhone). Desative `Perguntar Onde Salvar` somente se você definir previamente uma pasta fixa; caso contrário, deixe o seletor aparecer.
      - **Caso contrário** (`video` ou `photo`):
@@ -74,7 +74,7 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
    - Uma música do SoundCloud/YouTube (`audio`) -> verificar salvamento de MP3 em **Arquivos**.
    - Um link inválido/privado -> verificar exibição da mensagem de erro do TrackFoundry.
 3. No aplicativo **Atalhos**, toque no botão **Compartilhar** do atalho **TrackFoundry** e escolha **Copiar Link do iCloud**.
-3. O link oficial terá o formato:
+4. O link oficial terá o formato:
    ```text
    https://www.icloud.com/shortcuts/<ID_DO_ATALHO>
    ```
