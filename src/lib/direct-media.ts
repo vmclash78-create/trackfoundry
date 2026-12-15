@@ -400,7 +400,7 @@ function inferImageExtension(rawUrl: string): string {
   return "jpg";
 }
 
-export export function sanitizeDirectFilename(
+export function sanitizeDirectFilename(
   name: string | undefined,
   kind: MediaKind,
   rawUrl = "",
