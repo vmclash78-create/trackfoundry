@@ -103,7 +103,8 @@ const PLATFORM_MATCHERS: readonly PlatformMatcher[] = [
     platform: "Instagram",
     match: (host, url) =>
       ["instagram.com", "www.instagram.com"].includes(host) &&
-      /^\/(reel|reels|p)\/[\w-]+\/?$/.test(url.pathname),
+      (/^\/(reel|reels|p)\/[\w-]+\/?$/.test(url.pathname) ||
+        /^\/share\/[\w-]+\/?$/.test(url.pathname)),
   },
   {
     platform: "Twitter/X",
