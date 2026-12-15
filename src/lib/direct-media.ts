@@ -410,9 +410,10 @@ function sanitizeDirectFilename(
   const suffix = index !== undefined && index > 0 ? `_${index + 1}` : "";
   const fallback = `media_${Date.now()}${suffix}.${ext}`;
   if (!name || !name.trim()) return fallback;
-  return [...name.trim()]
+  const safeName = [...name.trim()]
     .map((ch) => (ch === "\\" || ch === "/" || ch.charCodeAt(0) < 32 ? "_" : ch))
     .join("");
+  return safeName.replace(/\\.[a-z0-9]{1,8}$/i, `.${ext}`);
 }
 
 function assertSafeMediaUrl(rawUrl: string): string {
@@ -479,7 +480,8 @@ export async function requestClientDirectMediaBundle(
     data.url
   ) {
     const safeUrl = assertSafeMediaUrl(data.url);
-    const kind = inferMediaKind(safeUrl, data.filename, undefined, params.mode);
+    // The explicitly selected download mode must override a misleading provider filename.
+    const kind: MediaKind = params.mode;
     const filename = sanitizeDirectFilename(data.filename, kind, safeUrl);
     return {
       url: safeUrl,
@@ -496,7 +498,7 @@ export async function requestClientDirectMediaBundle(
     );
     const items: ResolvedMediaItem[] = validEntries.map((entry, idx) => {
       const safeUrl = assertSafeMediaUrl(entry.url);
-      const kind = inferMediaKind(safeUrl, undefined, entry.type, params.mode);
+      const kind: MediaKind = params.mode;
       const safeThumb =
         typeof entry.thumb === "string" && entry.thumb.startsWith("https://")
           ? entry.thumb
