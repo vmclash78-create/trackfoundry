@@ -120,6 +120,39 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(new Uint8Array(await fileRes.arrayBuffer())).toEqual(imgBytes);
   });
 
+  it("expands Instagram share short links to their canonical reel URL", async () => {
+    const redirectResponse = new Response("<html></html>", { status: 200 });
+    Object.defineProperty(redirectResponse, "url", {
+      value: "https://www.instagram.com/reel/Dg8VYPwS7NY/",
+    });
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(redirectResponse)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "redirect",
+            url: "https://cdn.example.com/reel.mp4",
+            filename: "reel.mp4",
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const response = await handleShortcutRequest(
+      new Request(
+        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent("https://www.instagram.com/share/F0_ni75l3")}&format=auto&shortcut=1`,
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { ok: boolean; platform: string };
+    expect(payload).toMatchObject({ ok: true, platform: "Instagram" });
+    const resolverCall = fetcher.mock.calls[1];
+    expect(resolverCall?.[1]?.body).toContain("https://www.instagram.com/reel/Dg8VYPwS7NY/");
+  });
+
   it("redirects download=1 to external CDN URL for Cobalt redirect responses", async () => {
     const redirectFetcher = vi.fn().mockResolvedValueOnce(
       new Response(
