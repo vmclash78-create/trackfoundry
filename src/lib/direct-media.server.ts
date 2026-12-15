@@ -77,20 +77,14 @@ export async function resolveDirectMedia(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        ...(config.key ? { Authorization: `Api-Key ${config.key}` } : {}),
       },
+      // Keep the server-side Shortcut request identical to the request that
+      // already works in the browser-based Direct Download flow.
       body: JSON.stringify({
         url: data.url,
+        videoQuality: data.format === "video" ? "720" : undefined,
         downloadMode: data.format === "audio" ? "audio" : "auto",
-        audioFormat: "mp3",
-        audioBitrate: "128",
-        videoQuality: "720",
-        youtubeVideoCodec: "h264",
-        youtubeVideoContainer: "mp4",
-        allowH265: false,
-        alwaysProxy: true,
-        localProcessing: "disabled",
-        filenameStyle: "pretty",
+        audioFormat: data.format === "audio" ? "mp3" : undefined,
       }),
     });
     if (!response.ok) {
