@@ -21,7 +21,7 @@ async function expandInstagramShareUrl(rawUrl: string, request: typeof fetch): P
   if (
     parsed.protocol !== "https:" ||
     !INSTAGRAM_SHARE_HOSTS.has(parsed.hostname.toLowerCase()) ||
-    !/^\\/share\\/[\\w-]+\\/?$/.test(parsed.pathname)
+    !/^\/share\/[\w-]+\/?$/.test(parsed.pathname)
   ) return rawUrl;
 
   try {
