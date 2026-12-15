@@ -226,7 +226,7 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
 
     const response = await handleShortcutRequest(
       new Request(
-        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent("https://www.instagram.com/p/AbCdEf123/")}&format=auto&shortcut=1`,
+        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent("https://www.instagram.com/p/AbCdEf123/")}&format=video&shortcut=1`,
       ),
       { endpoint: "https://resolver.example/", fetcher: resolver },
     );
