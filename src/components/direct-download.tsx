@@ -412,7 +412,7 @@ export function DirectDownload({
                 key={item}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all ${
                   active
-                    ? "border-[#00DFA5]/75 bg-[#075A43]/30 text-foreground shadow-[0_0_20px_rgba(0,140,255,0.22)]"
+                    ? "border-[#00DFA5]/75 bg-[#075A43]/30 text-foreground shadow-[0_0_20px_rgba(0,190,139,0.16)]"
                     : "border-[#29443C]/90 bg-[#0B1915]/75 text-muted-foreground"
                 }`}
               >
@@ -686,7 +686,7 @@ export function DirectDownload({
         )}
 
         {preparedFile && !preparing && (
-          <div className="sf-fade mt-6 rounded-xl border border-[#00DFA5]/45 bg-[#075A43]/18 p-4 shadow-[0_0_28px_rgba(0,107,255,0.16)]">
+          <div className="sf-fade mt-6 rounded-xl border border-[#00DFA5]/45 bg-[#075A43]/18 p-4 shadow-[0_0_28px_rgba(0,190,139,0.12)]">
             {isMultiGallery ? (
               <Button
                 type="button"
