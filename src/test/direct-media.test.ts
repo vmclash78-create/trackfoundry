@@ -723,7 +723,7 @@ describe("Independent social downloads", () => {
     );
     expect(items).toEqual([{
       url: "https://cdn.example.com/reel-cover.webp",
-      filename: expect.stringMatching(/^media_\\d+\\.webp$/),
+      filename: expect.stringMatching(/^media_\d+\.webp$/),
       kind: "photo",
     }]);
   });
