@@ -353,7 +353,7 @@ function Index() {
             <img
               src="/trackfoundry-mark.svg"
               alt=""
-              className="h-9 w-9 shrink-0 drop-shadow-[0_0_16px_rgba(0,140,255,0.42)]"
+              className="h-9 w-9 shrink-0 drop-shadow-[0_0_16px_rgba(0,223,165,0.24)]"
             />
             <span className="min-w-0">
               <span className="block font-display text-lg font-bold leading-tight tracking-tight">
