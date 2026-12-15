@@ -199,7 +199,8 @@ export async function resolveDirectMedia(
       ) {
         throw new Error("Unsafe media URL");
       }
-      const kind = inferMediaKind(parsedRedirect.href, json.filename, undefined, data.format);
+      // Respect the requested format even when the provider returns a misleading filename.
+      const kind = data.format;
       const ext = kind === "photo" ? "jpg" : kind === "audio" ? "mp3" : "mp4";
       const safeName =
         typeof json.filename === "string" && json.filename.trim()
@@ -225,7 +226,7 @@ export async function resolveDirectMedia(
           }
         })
         .map((item, idx) => {
-          const kind = inferMediaKind(item.url, undefined, item.type, data.format);
+          const kind = data.format;
           const ext = kind === "photo" ? "jpg" : kind === "audio" ? "mp3" : "mp4";
           return {
             url: item.url,
