@@ -2,6 +2,7 @@ import {
   directMediaSchema,
   inferMediaKind,
   normalizeCobaltPickerItems,
+  sanitizeDirectFilename,
   parseResolvedFile,
   socialPlatform,
   type DirectMediaInput,
@@ -202,13 +203,11 @@ export async function resolveDirectMedia(
       }
       // Respect the requested format even when the provider returns a misleading filename.
       const kind = data.format;
-      const ext = kind === "photo" ? "jpg" : kind === "audio" ? "mp3" : "mp4";
-      const safeName =
-        typeof json.filename === "string" && json.filename.trim()
-          ? [...json.filename.trim()]
-              .map((ch) => (ch === "\\" || ch === "/" || ch.charCodeAt(0) < 32 ? "_" : ch))
-              .join("")
-          : `media_${Date.now()}.${ext}`;
+      const safeName = sanitizeDirectFilename(
+        typeof json.filename === "string" ? json.filename : undefined,
+        kind,
+        parsedRedirect.href,
+      );
       return {
         file: { url: parsedRedirect.href, filename: safeName },
         files: [{ url: parsedRedirect.href, filename: safeName, kind }],
