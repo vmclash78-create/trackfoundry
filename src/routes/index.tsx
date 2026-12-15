@@ -377,7 +377,7 @@ function Index() {
               }
               className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
                 direct
-                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,107,255,0.22)]"
+                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,190,139,0.16)]"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -392,7 +392,7 @@ function Index() {
               }
               className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
                 !direct
-                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,107,255,0.22)]"
+                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,190,139,0.16)]"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
