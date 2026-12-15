@@ -32,10 +32,12 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
 
 4. **Codificar a URL e consultar a API oficial**
    - **Codificar URL** (`URL Encode`): codifique `LinkRecebido` (salve como `UrlCodificada`).
-   - **URL**:
+   - **URL** (use a ação URL e insira a variável mágica `UrlCodificada`; não digite os colchetes):
      ```text
      https://trackfoundry.pages.dev/api/shortcut?url=[UrlCodificada]&format=[FormatoEscolhido]&shortcut=1
      ```
+   - O parâmetro `shortcut=1` é intencional: a rota `/api/shortcut` do projeto converte erros de validação/resolução em JSON HTTP 200 para facilitar o tratamento dentro do Atalhos. Não o remova.
+   - A resposta de sucesso contém `ok`, `platform`, `format`, `kind`, `url`, `downloadUrl`, `filename` e `items[]`. Cada elemento de `items[]` contém `url`, `filename`, `kind` e `downloadUrl`.
    - **Obter Conteúdo de URL** (`GET`) nessa URL.
    - **Obter Dicionário de Entrada** (`Get Dictionary from Input`) no resultado (salve como `RespostaAPI`).
 
@@ -48,12 +50,13 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
 
 6. **Baixar cada item e salvar no destino correto (`Fotos` ou `Arquivos`)**
    - **Obter Valor do Dicionário** para a chave `items` em `RespostaAPI`.
+   - Se `items` estiver vazio/ausente, use os campos de nível superior `downloadUrl`, `filename` e `kind` como um único item. A implementação atual normalmente devolve `items[]`, mas esse fallback evita falhas com respostas de arquivo único.
    - **Repetir com Cada Item** em `items`:
      - **Obter Valor do Dicionário** para a chave `downloadUrl` no `Item de Repetição`.
      - **Obter Valor do Dicionário** para a chave `kind` no `Item de Repetição`.
-     - **Obter Conteúdo de URL** (`GET`) em `downloadUrl` (baixa os bytes já com `Content-Disposition` e `Content-Type`).
+     - **Obter Conteúdo de URL** (`GET`) em `downloadUrl`. A API entrega os bytes diretamente quando consegue fazer proxy seguro (por exemplo, CDNs de imagens suportadas) e, nos demais casos, redireciona para a URL HTTPS do arquivo. O Atalhos deve consumir a resposta final como arquivo; o nome/MIME podem depender dos cabeçalhos enviados pela CDN.
      - **Se `kind` for exatamente `audio`**:
-       - **Salvar Arquivo** (`Save File`) para guardar o MP3 no app **Arquivos** (iCloud Drive / No Meu iPhone).
+       - **Salvar Arquivo** (`Save File`) para guardar o MP3 no app **Arquivos** (iCloud Drive / No Meu iPhone). Desative `Perguntar Onde Salvar` somente se você definir previamente uma pasta fixa; caso contrário, deixe o seletor aparecer.
      - **Caso contrário** (`video` ou `photo`):
        - **Salvar no Álbum de Fotos** (`Save to Photo Album` -> *Recentes*).
 
@@ -64,13 +67,14 @@ Crie um novo atalho chamado **TrackFoundry** no aplicativo **Atalhos** (iPhone, 
 
 ## 2. Validar e publicar o link oficial no iCloud
 
-1. Teste o atalho no iPhone pela Folha de Compartilhamento com:
+1. Antes de publicar, confirme que a variável `VITE_IOS_SHORTCUT_URL` está vazia até existir um link real. O botão do site permanece desabilitado corretamente enquanto isso.
+2. Teste o atalho no iPhone pela Folha de Compartilhamento com:
    - Um vídeo/reel público (`video` / `auto`) -> verificar salvamento em **Fotos**.
    - Um pin/foto (`photo` / `auto`) -> verificar salvamento em **Fotos**.
    - Uma música do SoundCloud/YouTube (`audio`) -> verificar salvamento de MP3 em **Arquivos**.
    - Um link inválido/privado -> verificar exibição da mensagem de erro do TrackFoundry.
-2. No aplicativo **Atalhos**, toque no botão **Compartilhar** do atalho **TrackFoundry** e escolha **Copiar Link do iCloud**.
-3. O link oficial terá o formato:
+3. No aplicativo **Atalhos**, toque no botão **Compartilhar** do atalho **TrackFoundry** e escolha **Copiar Link do iCloud**.
+4. O link oficial terá o formato:
    ```text
    https://www.icloud.com/shortcuts/<ID_DO_ATALHO>
    ```
