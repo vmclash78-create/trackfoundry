@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { directMediaSchema, isProxyableMediaCdn } from "./direct-media";
+import { getMediaResolverConfig } from "./media-resolver-config.server";
 
 const MAX_PROXY_BYTES = 15 * 1024 * 1024;
 
@@ -17,12 +18,8 @@ export const resolveDirectMediaFn = createServerFn({ method: "POST" })
   .inputValidator(directMediaSchema)
   .handler(async ({ data }) => {
     const { resolveDirectMedia } = await import("./direct-media.server");
-    const endpoint =
-      process.env["DIRECT_RESOLVER_URL"] ||
-      process.env["MEDIA_RESOLVER_URL"] ||
-      "https://trackfoundry-cobalt.onrender.com/";
-    const key = process.env["MEDIA_RESOLVER_KEY"];
-    return resolveDirectMedia(data, { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) });
+    const config = getMediaResolverConfig();
+    return resolveDirectMedia(data, config);
   });
 
 export const previewDirectMediaFn = createServerFn({ method: "POST" })

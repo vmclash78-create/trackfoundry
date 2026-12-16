@@ -6,7 +6,9 @@ A Source Foundry Product. Search YouTube through public Invidious APIs, import m
 
 The separate Download direto area validates YouTube, TikTok and Instagram video links and requests MP3 or MP4 without modifying the Pen Drive list. It uses an authorized Cobalt-compatible instance, never the protected public Cobalt service without permission.
 
-Configure `MEDIA_RESOLVER_URL` with an HTTPS instance endpoint and, when required, `MEDIA_RESOLVER_KEY` with the instance owner's API key in Project Settings → Secrets. No provider is currently configured. The UI reports this honestly; no live social download is claimed. The resolver must support `alwaysProxy`, server-side processing, MP3/MP4 outputs and `/tunnel` URLs on its own origin. The tunnel endpoint must send a download-compatible Content-Disposition header; otherwise mobile users can save through the browser's share controls. Public/private account restrictions and service availability still apply.
+Configure `MEDIA_RESOLVER_URL` with an HTTPS endpoint of an authorized Cobalt-compatible resolver and, when required, `MEDIA_RESOLVER_KEY` in Project Settings → Secrets. The application resolves media only on the server; the resolver URL and its key are never shipped to the browser. `DIRECT_RESOLVER_URL` is accepted only as a migration fallback, and `MEDIA_RESOLVER_URL` wins when both exist. No provider is currently configured, so live social download is intentionally unavailable until an authorized resolver is supplied. The resolver must support `alwaysProxy`, server-side processing, MP3/MP4 outputs and `/tunnel` URLs on its own origin. Public/private account restrictions and service availability still apply.
+
+`GET /api/status` reports whether a resolver is configured and reachable without exposing its hostname, key, or internal errors.
 
 The existing Pen Drive area and selected tracks remain mounted when switching tools. DJ AI ordering has been removed. The compact preview expands the official YouTube player only on request; collapsing unmounts the video and stops it rather than playing an invisible embed.
 

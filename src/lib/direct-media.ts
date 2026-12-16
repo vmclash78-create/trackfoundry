@@ -300,41 +300,6 @@ export function parseResolvedFile(
   return { url: url.href, filename };
 }
 
-export const DIRECT_RESOLVER_DEFAULT_URL = "https://trackfoundry-cobalt.onrender.com/";
-
-export interface ClientDirectDownloadParams {
-  url: string;
-  mode: DirectFormat;
-  videoQuality?: string | undefined;
-}
-
-export type ClientDirectMediaResult = {
-  url: string;
-  filename: string;
-  kind: MediaKind;
-  items: ResolvedMediaItem[];
-};
-
-type CobaltErrorPayload = {
-  text?: string;
-  error?: { code?: string };
-};
-
-type CobaltPickerEntry = {
-  type?: string;
-  url?: string;
-  thumb?: string;
-};
-
-type CobaltDirectPayload = {
-  status?: string;
-  url?: string;
-  filename?: string;
-  text?: string;
-  error?: { code?: string };
-  picker?: CobaltPickerEntry[];
-};
-
 const TRACKING_QUERY_PARAMS = new Set([
   "igsh",
   "fbclid",
@@ -443,16 +408,10 @@ export function normalizeCobaltPickerItems(
       kind: "photo" as const,
     }] : []);
   }
-  return normalized.filter((item) => item.kind === requestedFormat);
+  // Pickers represent a single post/carousel. Keep every safe item so the iOS
+  // Shortcut can save mixed-media carousels instead of silently dropping slides.
+  return normalized;
 }
-function assertSafeMediaUrl(rawUrl: string): string {
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
-    throw new Error("URL de mídia inválida retornada pelo resolvedor.");
-  }
-  return parsed.href;
-}
-
 export function isTunnelMediaUrl(rawUrl: string): boolean {
   try {
     return new URL(rawUrl).pathname === "/tunnel";
@@ -472,83 +431,4 @@ export function isProxyableMediaCdn(rawUrl: string): boolean {
   } catch {
     return false;
   }
-}
-
-export async function requestClientDirectMediaBundle(
-  params: ClientDirectDownloadParams,
-  fetcher: typeof fetch = fetch,
-  signal?: AbortSignal,
-): Promise<ClientDirectMediaResult> {
-  const cleanUrl = sanitizeDirectMediaUrl(params.url);
-
-  const response = await fetcher(DIRECT_RESOLVER_DEFAULT_URL, {
-    method: "POST",
-    ...(signal ? { signal } : {}),
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      url: cleanUrl,
-      videoQuality: params.mode === "video" ? params.videoQuality || "720" : undefined,
-      downloadMode: params.mode === "audio" ? "audio" : "auto",
-      audioFormat: params.mode === "audio" ? "mp3" : undefined,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorData = (await response.json().catch(() => null)) as CobaltErrorPayload | null;
-    throw new Error(errorData?.text || errorData?.error?.code || `HTTP ${response.status}`);
-  }
-
-  const data = (await response.json()) as CobaltDirectPayload;
-
-  if (
-    (data.status === "tunnel" || data.status === "redirect" || data.status === "stream") &&
-    typeof data.url === "string" &&
-    data.url
-  ) {
-    const safeUrl = assertSafeMediaUrl(data.url);
-    // The explicitly selected download mode must override a misleading provider filename.
-    const kind: MediaKind = params.mode;
-    const filename = sanitizeDirectFilename(data.filename, kind, safeUrl);
-    return {
-      url: safeUrl,
-      filename,
-      kind,
-      items: [{ url: safeUrl, filename, kind }],
-    };
-  }
-
-  if (data.status === "picker" && Array.isArray(data.picker)) {
-    const validEntries = data.picker.filter(
-      (entry): entry is CobaltPickerEntry & { url: string } =>
-        typeof entry?.url === "string" && entry.url.length > 0,
-    );
-    const chosen = normalizeCobaltPickerItems(validEntries, params.mode);
-    if (chosen[0]) {
-      return {
-        url: chosen[0].url,
-        filename: chosen[0].filename,
-        kind: chosen[0].kind,
-        items: chosen,
-      };
-    }
-    if (params.mode === "photo") {
-      throw new Error("Este link não disponibilizou uma foto nem uma capa de vídeo para baixar.");
-    }
-  }
-
-  throw new Error(
-    data.text || data.error?.code || "Formato de resposta não suportado pelo resolvedor.",
-  );
-}
-
-export async function requestClientDirectMedia(
-  params: ClientDirectDownloadParams,
-  fetcher: typeof fetch = fetch,
-  signal?: AbortSignal,
-): Promise<{ url: string; filename: string }> {
-  const result = await requestClientDirectMediaBundle(params, fetcher, signal);
-  return { url: result.url, filename: result.filename };
 }

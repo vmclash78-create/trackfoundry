@@ -55,6 +55,10 @@ export default {
         const { handleShortcutRequest } = await import("./lib/shortcut.server");
         return await handleShortcutRequest(request);
       }
+      if (requestUrl.pathname === "/api/status") {
+        const { handleServiceStatusRequest } = await import("./lib/service-status.server");
+        return await handleServiceStatusRequest(request);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

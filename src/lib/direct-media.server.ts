@@ -133,6 +133,7 @@ export async function resolveDirectMedia(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...(config.key ? { Authorization: `Api-Key ${config.key}` } : {}),
       },
       // Keep the server-side Shortcut request identical to the request that
       // already works in the browser-based Direct Download flow.
@@ -141,6 +142,7 @@ export async function resolveDirectMedia(
         videoQuality: data.format === "video" ? "720" : undefined,
         downloadMode: data.format === "audio" ? "audio" : "auto",
         audioFormat: data.format === "audio" ? "mp3" : undefined,
+        alwaysProxy: true,
       }),
     });
     if (!response.ok) {

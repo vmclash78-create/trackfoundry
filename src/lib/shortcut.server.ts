@@ -1,5 +1,4 @@
 import {
-  DIRECT_RESOLVER_DEFAULT_URL,
   inferFormatForUrl,
   inferMediaKind,
   isProxyableMediaCdn,
@@ -11,6 +10,7 @@ import {
   type ResolvedMediaItem,
 } from "./direct-media";
 import { resolveDirectMedia } from "./direct-media.server";
+import { getMediaResolverConfig } from "./media-resolver-config.server";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +19,21 @@ const CORS_HEADERS = {
 };
 
 const MAX_SHORTCUT_PROXY_BYTES = 15 * 1024 * 1024;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 30;
+const requestWindows = new Map<string, { startedAt: number; count: number }>();
+
+function isRateLimited(request: Request): boolean {
+  const client = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() || "anonymous";
+  const now = Date.now();
+  const current = requestWindows.get(client);
+  if (!current || now - current.startedAt >= RATE_LIMIT_WINDOW_MS) {
+    requestWindows.set(client, { startedAt: now, count: 1 });
+    return false;
+  }
+  current.count += 1;
+  return current.count > RATE_LIMIT_MAX_REQUESTS;
+}
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
@@ -131,6 +146,10 @@ export async function handleShortcutRequest(
     return jsonResponse({ ok: false, error: "Método não suportado. Use GET ou POST." }, 405);
   }
 
+  if (isRateLimited(request)) {
+    return jsonResponse({ ok: false, error: "Muitas solicitações. Tente novamente em um minuto." }, 429);
+  }
+
   const reqUrl = new URL(request.url);
   let rawMediaUrl = reqUrl.searchParams.get("url")?.trim() || "";
   let rawFormat = (reqUrl.searchParams.get("format")?.trim() || "auto").toLowerCase();
@@ -214,12 +233,9 @@ export async function handleShortcutRequest(
     );
   }
 
-  const endpoint =
-    options.endpoint ??
-    process.env["DIRECT_RESOLVER_URL"] ??
-    process.env["MEDIA_RESOLVER_URL"] ??
-    DIRECT_RESOLVER_DEFAULT_URL;
-  const key = options.key ?? process.env["MEDIA_RESOLVER_KEY"];
+  const configuredResolver = getMediaResolverConfig();
+  const endpoint = options.endpoint ?? configuredResolver.endpoint;
+  const key = options.key ?? configuredResolver.key;
 
   const resolved = await resolveDirectMedia(
     { url: cleanUrl, format: targetFormat },

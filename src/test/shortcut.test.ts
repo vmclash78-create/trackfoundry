@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getIosShortcutRunUrl, parseOfficialIcloudShortcutUrl } from "@/lib/ios-shortcut";
 import { handleShortcutRequest } from "@/lib/shortcut.server";
+import { handleServiceStatusRequest } from "@/lib/service-status.server";
 
 describe("iOS Shortcut API (/api/shortcut)", () => {
   it("builds the direct URL for an installed iOS shortcut", () => {
@@ -22,6 +23,22 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(body.platforms).toContain("Pinterest");
     expect(body.platforms).toContain("Instagram");
     expect(body.formats).toEqual(["auto", "video", "audio", "photo"]);
+  });
+
+  it("returns CORS headers for iOS and a public status response without secrets", async () => {
+    const preflight = await handleShortcutRequest(
+      new Request("https://trackfoundry.app/api/shortcut", { method: "OPTIONS" }),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const status = await handleServiceStatusRequest(
+      new Request("https://trackfoundry.app/api/status"),
+    );
+    const payload = await status.json() as { ok: boolean; services: { mediaResolver: unknown } };
+    expect(status.status).toBe(200);
+    expect(payload.ok).toBe(true);
+    expect(JSON.stringify(payload)).not.toContain("MEDIA_RESOLVER_KEY");
   });
 
   it("rejects invalid links and unsupported platform formats with 400", async () => {

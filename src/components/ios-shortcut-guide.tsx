@@ -68,7 +68,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
               className="sf-btn-electric h-11 gap-2 rounded-xl px-5 font-semibold text-white disabled:opacity-70"
             >
               <Smartphone className="size-4 text-white" />
-              <span className="text-white">Usar no iPhone (Atalho iOS)</span>
+              <span className="text-white">Instalar no iPhone</span>
             </Button>
           )}
           <p className="mt-1.5 text-center text-[11px] text-muted-foreground sm:text-right">

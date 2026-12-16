@@ -21,7 +21,6 @@ import {
   isProxyableMediaCdn,
   isTunnelMediaUrl,
   PLATFORM_CAPABILITIES,
-  requestClientDirectMediaBundle,
   sanitizeDirectMediaUrl,
   SOCIAL_PLATFORMS,
   socialPlatform,
@@ -187,43 +186,25 @@ export function DirectDownload({
 
       try {
         let items: Array<{ url: string; filename: string; kind: MediaKind; thumb?: string }> = [];
-        try {
-          const bundle = await requestClientDirectMediaBundle(
-            { url: parsed.data.url, mode: parsed.data.format },
-            fetch,
-            abort.signal,
-          );
-          items = bundle.items;
-        } catch (error) {
-          if (
-            abort.signal.aborted ||
-            (error instanceof DOMException && error.name === "AbortError")
-          )
-            return;
-          const fallback = await resolve({ data: parsed.data });
-          if (abort.signal.aborted || seq !== requestSeq.current) return;
-          if (fallback.files?.length) {
-            items = fallback.files;
-          } else if (fallback.file) {
-            items = [
-              {
-                ...fallback.file,
-                kind: inferMediaKind(
-                  fallback.file.url,
-                  fallback.file.filename,
-                  undefined,
-                  parsed.data.format,
-                ),
-              },
-            ];
-          } else {
-            setResolveError(
-              fallback.error ||
-                (error instanceof Error && error.message) ||
-                "Não foi possível preparar este arquivo. Tente novamente.",
-            );
-            return;
-          }
+        const fallback = await resolve({ data: parsed.data });
+        if (abort.signal.aborted || seq !== requestSeq.current) return;
+        if (fallback.files?.length) {
+          items = fallback.files;
+        } else if (fallback.file) {
+          items = [
+            {
+              ...fallback.file,
+              kind: inferMediaKind(
+                fallback.file.url,
+                fallback.file.filename,
+                undefined,
+                parsed.data.format,
+              ),
+            },
+          ];
+        } else {
+          setResolveError(fallback.error || "Não foi possível preparar este arquivo. Tente novamente.");
+          return;
         }
 
         if (abort.signal.aborted || seq !== requestSeq.current) return;
