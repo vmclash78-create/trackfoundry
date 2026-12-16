@@ -67,6 +67,35 @@ function resolveDownloadUrl(
   return `${origin}/api/shortcut?url=${encodeURIComponent(mediaUrl)}&format=${encodeURIComponent(format)}&download=1${indexSuffix}`;
 }
 
+function isResolverTunnelUrl(mediaUrl: string, resolverEndpoint: string | undefined): boolean {
+  if (!resolverEndpoint) return false;
+  try {
+    const media = new URL(mediaUrl);
+    const resolver = new URL(resolverEndpoint);
+    return (
+      media.protocol === "https:" &&
+      media.origin === resolver.origin &&
+      media.pathname === "/tunnel" &&
+      !media.username &&
+      !media.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+function attachmentResponse(source: Response, filename: string): Response {
+  return new Response(source.body, {
+    status: 200,
+    headers: {
+      "Content-Type": source.headers.get("content-type")?.split(";")[0] || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${safeAttachmentFilename(filename)}"`,
+      "Cache-Control": "no-store",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
 const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
 
 async function resolveInstagramShareUrl(
@@ -274,6 +303,25 @@ export async function handleShortcutRequest(
   }
 
   if (wantDownload) {
+    // Cobalt's alwaysProxy response is a same-origin /tunnel URL. Stream it
+    // through this API so iOS Shortcuts receives file bytes plus a stable name.
+    if (isResolverTunnelUrl(primary.url, endpoint)) {
+      try {
+        const tunnelRes = await fetcher(primary.url, {
+          signal: AbortSignal.timeout(70000),
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+        });
+        if (tunnelRes.ok && tunnelRes.body) return attachmentResponse(tunnelRes, primary.filename);
+      } catch {
+        // The resolver can issue expiring tunnel URLs. Re-resolution on the
+        // next Shortcut retry creates a fresh URL; never return a false file.
+      }
+      return jsonResponse(
+        { ok: false, platform, error: "O link de download expirou. Tente novamente." },
+        errorStatus(502),
+      );
+    }
     if (isProxyableMediaCdn(primary.url)) {
       try {
         const cdnRes = await fetcher(primary.url, {
@@ -286,15 +334,7 @@ export async function handleShortcutRequest(
           if (contentLength <= MAX_SHORTCUT_PROXY_BYTES) {
             const bytes = await cdnRes.arrayBuffer();
             if (bytes.byteLength > 0 && bytes.byteLength <= MAX_SHORTCUT_PROXY_BYTES) {
-              return new Response(bytes, {
-                status: 200,
-                headers: {
-                  "Content-Type": contentType.split(";")[0] || "application/octet-stream",
-                  "Content-Disposition": `attachment; filename="${safeAttachmentFilename(primary.filename)}"`,
-                  "Cache-Control": "no-store",
-                  ...CORS_HEADERS,
-                },
-              });
+              return attachmentResponse(new Response(bytes, { headers: { "Content-Type": contentType } }), primary.filename);
             }
           }
         }

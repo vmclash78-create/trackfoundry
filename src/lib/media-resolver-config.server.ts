@@ -1,5 +1,11 @@
 /** Server-only configuration for the authorised media resolver. */
-export type MediaResolverConfig = { endpoint?: string; key?: string; source: "MEDIA_RESOLVER_URL" | "DIRECT_RESOLVER_URL" | null };
+export const EXISTING_COBALT_RESOLVER_URL = "https://trackfoundry-cobalt.onrender.com/";
+
+export type MediaResolverConfig = {
+  endpoint?: string;
+  key?: string;
+  source: "MEDIA_RESOLVER_URL" | "DIRECT_RESOLVER_URL" | "BUILT_IN_COBALT" | null;
+};
 
 function normalizeEndpoint(value: string | undefined): string | undefined {
   if (!value?.trim()) return undefined;
@@ -25,7 +31,9 @@ export function getMediaResolverConfig(env: Record<string, string | undefined> =
   const legacyEndpoint = normalizeEndpoint(env.DIRECT_RESOLVER_URL);
   if (legacyEndpoint) return { endpoint: legacyEndpoint, key: env.MEDIA_RESOLVER_KEY, source: "DIRECT_RESOLVER_URL" };
 
-  return { source: null };
+  // This is the already-integrated TrackFoundry Cobalt instance. Keeping this
+  // fallback server-only makes web and Shortcut resolution identical.
+  return { endpoint: EXISTING_COBALT_RESOLVER_URL, source: "BUILT_IN_COBALT" };
 }
 
 export async function getMediaResolverStatus(

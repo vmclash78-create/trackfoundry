@@ -20,8 +20,8 @@ describe("direct media resolver", () => {
 
   it("uses MEDIA_RESOLVER_URL before the legacy DIRECT_RESOLVER_URL and rejects unsafe configuration", () => {
     expect(getMediaResolverConfig({ MEDIA_RESOLVER_URL: "https://media.example/", DIRECT_RESOLVER_URL: "https://legacy.example/" })).toMatchObject({ endpoint: "https://media.example/", source: "MEDIA_RESOLVER_URL" });
-    expect(getMediaResolverConfig({ MEDIA_RESOLVER_URL: "http://media.example/" }).endpoint).toBeUndefined();
-    expect(getMediaResolverConfig({ DIRECT_RESOLVER_URL: "https://legacy.example/?key=leak" }).endpoint).toBeUndefined();
+    expect(getMediaResolverConfig({ MEDIA_RESOLVER_URL: "http://media.example/" }).source).toBe("BUILT_IN_COBALT");
+    expect(getMediaResolverConfig({ DIRECT_RESOLVER_URL: "https://legacy.example/?key=leak" }).source).toBe("BUILT_IN_COBALT");
   });
 
   it("passes the resolver credential server-side and requests proxied output", async () => {

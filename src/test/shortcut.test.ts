@@ -196,6 +196,30 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(res.headers.get("Location")).toBe("https://cdn.example.com/video.mp4");
   });
 
+  it("streams bytes with MIME and filename for Cobalt alwaysProxy tunnels", async () => {
+    const bytes = new Uint8Array([0, 1, 2, 3]);
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "tunnel",
+            url: "https://resolver.example/tunnel?id=fresh",
+            filename: "video.mp4",
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(new Response(bytes, { headers: { "Content-Type": "video/mp4" } }));
+    const response = await handleShortcutRequest(
+      new Request("https://trackfoundry.app/api/shortcut?url=https%3A%2F%2Fvimeo.com%2F76979871&format=video&download=1&shortcut=1"),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("video/mp4");
+    expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="video.mp4"');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
   it("extracts shared text URLs, returns HTTP 200 error payloads with shortcut=1, and supports carousel index download", async () => {
     const iosErrRes = await handleShortcutRequest(
       new Request(
