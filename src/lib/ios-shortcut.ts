@@ -4,6 +4,15 @@ const OFFICIAL_ICLOUD_SHORTCUT_REGEX =
 const PLACEHOLDER_ID_REGEX = /^(?:0+|1+|a+|x+|(?:test|example|placeholder).*|seu[-_]?id.*)$/i;
 
 export const SHORTCUT_API_ENDPOINT = "https://trackfoundry.pages.dev/api/shortcut";
+export const IOS_SHORTCUT_NAME = "TrackFoundry";
+
+/**
+ * Opens a shortcut that has already been installed on an Apple device.
+ * Installation itself must use the signed iCloud link issued by Apple.
+ */
+export function getIosShortcutRunUrl(name = IOS_SHORTCUT_NAME): string {
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`;
+}
 
 /**
  * Validates and normalizes a published Apple Shortcuts iCloud link.

@@ -94,4 +94,13 @@ Configure a variável de ambiente de build `VITE_IOS_SHORTCUT_URL` com o link re
   VITE_IOS_SHORTCUT_URL="https://www.icloud.com/shortcuts/<ID_DO_ATALHO>"
   ```
 
-Em seguida, faça um novo build/deploy (`bun run build` / deploy no Cloudflare Pages). Assim que `VITE_IOS_SHORTCUT_URL` estiver preenchida com uma URL válida do iCloud, o botão **Usar no iPhone (Atalho iOS)** abrirá diretamente o instalador nativo do iOS em um clique.
+Em seguida, faça um novo build/deploy (`bun run build` / deploy no Cloudflare Pages). Assim que `VITE_IOS_SHORTCUT_URL` estiver preenchida com uma URL válida do iCloud, o botão **Instalar no iPhone** abrirá diretamente o instalador nativo do iOS em um clique.
+
+## 4. Experiência de instalação no iPhone
+
+Com a variável publicada, o cartão no TrackFoundry oferece dois caminhos seguros:
+
+1. **Instalar no iPhone** abre o link oficial do iCloud e instala o atalho assinado pela Apple.
+2. **Abrir TrackFoundry** usa `shortcuts://run-shortcut?name=TrackFoundry` para abrir diretamente o atalho que já estiver instalado.
+
+O segundo botão não substitui a instalação inicial: o iOS só permite executar atalhos que o usuário já instalou. Mantenha o nome publicado exatamente como **TrackFoundry** para que a abertura direta encontre o atalho.

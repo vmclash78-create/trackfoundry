@@ -274,15 +274,19 @@ describe("DirectDownload auto-prepare on paste and format switch", () => {
     expect(screen.queryByRole("button", { name: /Copiar/i })).not.toBeInTheDocument();
 
     const unpublishedButton = screen.getByRole("button", {
-      name: /Usar no iPhone \(Atalho iOS\)/i,
+      name: /Instalar no iPhone/i,
     });
     expect(unpublishedButton).toBeDisabled();
 
     const realLookingValidUrl = "https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567";
     rerender(<IosShortcutGuide shortcutUrl={realLookingValidUrl} />);
 
-    const directLink = screen.getByRole("link", { name: /Usar no iPhone \(Atalho iOS\)/i });
+    const directLink = screen.getByRole("link", { name: /Instalar no iPhone/i });
     expect(directLink).toHaveAttribute("href", realLookingValidUrl);
+    expect(screen.getByRole("link", { name: /Abrir o atalho TrackFoundry no iPhone/i })).toHaveAttribute(
+      "href",
+      "shortcuts://run-shortcut?name=TrackFoundry",
+    );
     expect(screen.queryByText(/pendente de ativação/i)).not.toBeInTheDocument();
   });
 });

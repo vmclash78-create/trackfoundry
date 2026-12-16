@@ -1,6 +1,10 @@
-import { CheckCircle2, ExternalLink, Share, Smartphone } from "lucide-react";
+import { CheckCircle2, ExternalLink, Play, Share, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getOfficialIosShortcutUrl, parseOfficialIcloudShortcutUrl } from "@/lib/ios-shortcut";
+import {
+  getIosShortcutRunUrl,
+  getOfficialIosShortcutUrl,
+  parseOfficialIcloudShortcutUrl,
+} from "@/lib/ios-shortcut";
 
 export interface IosShortcutGuideProps {
   /** Overrides VITE_IOS_SHORTCUT_URL when provided (validated for official iCloud links). */
@@ -32,17 +36,29 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
 
         <div className="flex shrink-0 flex-col items-stretch sm:items-end">
           {officialUrl ? (
-            <Button
-              asChild
-              size="lg"
-              className="sf-btn-electric h-11 gap-2 rounded-xl px-5 font-semibold text-white"
-            >
-              <a href={officialUrl} rel="noopener noreferrer">
-                <Smartphone className="size-4 text-white" />
-                <span className="text-white">Usar no iPhone (Atalho iOS)</span>
-                <ExternalLink className="size-3.5 text-white/90" />
-              </a>
-            </Button>
+            <>
+              <Button
+                asChild
+                size="lg"
+                className="sf-btn-electric h-11 gap-2 rounded-xl px-5 font-semibold text-white"
+              >
+                <a href={officialUrl} rel="noopener noreferrer">
+                  <Smartphone className="size-4 text-white" />
+                  <span className="text-white">Instalar no iPhone</span>
+                  <ExternalLink className="size-3.5 text-white/90" />
+                </a>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="mt-2 h-10 gap-2 rounded-xl border-[#00DFA5]/40 bg-[#075A43]/10 px-4 text-[#00E5A8] hover:bg-[#075A43]/20 hover:text-[#00E5A8]"
+              >
+                <a href={getIosShortcutRunUrl()} aria-label="Abrir o atalho TrackFoundry no iPhone">
+                  <Play className="size-3.5" />
+                  Abrir TrackFoundry
+                </a>
+              </Button>
+            </>
           ) : (
             <Button
               type="button"
@@ -56,7 +72,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             </Button>
           )}
           <p className="mt-1.5 text-center text-[11px] text-muted-foreground sm:text-right">
-            Instalação rápida pelo aplicativo Atalhos da Apple.
+            Instale uma vez e depois abra direto pelo app Atalhos.
           </p>
           {!officialUrl && (
             <p className="mt-1 text-center text-[11px] text-[#00E5A8]/90 sm:text-right">

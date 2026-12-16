@@ -1,9 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { parseOfficialIcloudShortcutUrl } from "@/lib/ios-shortcut";
+import { getIosShortcutRunUrl, parseOfficialIcloudShortcutUrl } from "@/lib/ios-shortcut";
 import { handleShortcutRequest } from "@/lib/shortcut.server";
 
 describe("iOS Shortcut API (/api/shortcut)", () => {
+  it("builds the direct URL for an installed iOS shortcut", () => {
+    expect(getIosShortcutRunUrl()).toBe("shortcuts://run-shortcut?name=TrackFoundry");
+  });
+
   it("returns API capabilities when called without a url query param", async () => {
     const response = await handleShortcutRequest(
       new Request("https://trackfoundry.app/api/shortcut"),
