@@ -68,13 +68,13 @@ async function injectPublicSupabaseConfig(response: Response, env: unknown): Pro
 
   // Insert immediately after the opening head tag. Fall back to the document start
   // (after doctype) so the config is always parsed before deferred/module app scripts.
-  const headMatch = html.match(/<head(?:\\s[^>]*)?>/i);
+  const headMatch = html.match(/<head(?:\s[^>]*)?>/i);
   let updatedHtml: string;
   if (headMatch && typeof headMatch.index === "number") {
     const insertAt = headMatch.index + headMatch[0].length;
     updatedHtml = html.slice(0, insertAt) + script + html.slice(insertAt);
   } else {
-    const doctypeMatch = html.match(/^\\s*<!doctype[^>]*>/i);
+    const doctypeMatch = html.match(/^\s*<!doctype[^>]*>/i);
     if (doctypeMatch) {
       const insertAt = doctypeMatch[0].length;
       updatedHtml = html.slice(0, insertAt) + script + html.slice(insertAt);
