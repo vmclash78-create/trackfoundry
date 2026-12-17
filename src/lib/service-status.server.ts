@@ -1,4 +1,5 @@
 import { getMediaResolverStatus } from "./media-resolver-config.server";
+import { getWorkerEnv } from "./worker-env";
 
 const STATUS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,13 @@ export async function handleServiceStatusRequest(request: Request): Promise<Resp
     return new Response(JSON.stringify({ ok: false, error: "Método não suportado." }), { status: 405, headers: STATUS_HEADERS });
   }
   const resolver = await getMediaResolverStatus();
-  return new Response(JSON.stringify({ ok: true, services: { mediaResolver: resolver } }), {
+  // Diagnostic booleans only: never return the actual URL or any key.
+  const supabaseConfig = {
+    hasUrl: Boolean(getWorkerEnv("SUPABASE_URL")),
+    hasPublishableKey: Boolean(getWorkerEnv("SUPABASE_PUBLISHABLE_KEY")),
+    hasServiceRoleKey: Boolean(getWorkerEnv("SUPABASE_SERVICE_ROLE_KEY")),
+  };
+  return new Response(JSON.stringify({ ok: true, services: { mediaResolver: resolver }, diagnostics: { supabaseConfig } }), {
     status: 200,
     headers: STATUS_HEADERS,
   });

@@ -61,7 +61,11 @@ function createSupabaseClient() {
       ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
       ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
     ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for the Cloudflare Worker and VITE_ build variables for the browser bundle.`;
+    const hasViteUrl = Boolean(import.meta.env['VITE_SUPABASE_URL']);
+    const hasViteKey = Boolean(import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY']);
+    const hasRuntimeUrl = Boolean(runtimePublicConfig?.url);
+    const hasRuntimeKey = Boolean(runtimePublicConfig?.key);
+    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Client diagnostics: VITE_URL=${hasViteUrl}, VITE_KEY=${hasViteKey}, RUNTIME_URL=${hasRuntimeUrl}, RUNTIME_KEY=${hasRuntimeKey}. Check /api/status for Worker binding presence.`;
     console.error(`[Supabase] ${message}`);
     throw new Error(message);
   }
