@@ -65,7 +65,6 @@ async function injectPublicSupabaseConfig(response: Response, env: unknown): Pro
   // This runs at the edge and places the bootstrap before all app scripts in <head>.
   const config = JSON.stringify({ url, key }).replace(/</g, "\\u003c");
   const script = `window.__TRACKFOUNDRY_SUPABASE__=Object.freeze(${config});`;
-  let headFound = false;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -74,7 +73,6 @@ async function injectPublicSupabaseConfig(response: Response, env: unknown): Pro
   return new HTMLRewriter()
     .on("head", {
       element(element) {
-        headFound = true;
         element.prepend(`<script data-trackfoundry-runtime-config>${script}</script>`, { html: true });
       },
     })
