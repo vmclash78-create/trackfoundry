@@ -284,7 +284,23 @@ export function DirectDownload({
       } catch (error) {
         if (abort.signal.aborted || (error instanceof DOMException && error.name === "AbortError"))
           return;
-        setResolveError("Não foi possível consultar o serviço. Tente novamente.");
+        const message = error instanceof Error ? error.message : String(error);
+        const userMessage =
+          /timeout|timed out|aborterror/i.test(message)
+            ? "A consulta ao servidor de extração expirou. Tente novamente."
+            : /failed to fetch|networkerror|load failed/i.test(message)
+              ? "Não foi possível conectar ao TrackFoundry. Verifique sua conexão e tente novamente."
+              : /401|403|unauthorized|forbidden/i.test(message)
+                ? "O servidor de extração recusou a solicitação (acesso não autorizado)."
+                : /500|502|503|504/i.test(message)
+                  ? "O servidor de extração está temporariamente indisponível."
+                  : message.length > 0 && message.length < 240
+                    ? `Falha ao consultar o servidor: ${message}`
+                    : "Falha ao consultar o servidor de extração. Tente novamente.";
+        console.error("[TrackFoundry] direct download request failed", {
+          message: message.slice(0, 500),
+        });
+        setResolveError(userMessage);
       } finally {
         if (seq === requestSeq.current) {
           setPreparing(false);

@@ -240,13 +240,27 @@ export async function resolveDirectMedia(
       ],
       error: null,
     };
-  } catch {
+  } catch (error) {
+    // Keep the original cause in server logs so production failures can be diagnosed.
+    // Never log the submitted social URL, resolver URL, or API key.
+    const cause = error instanceof Error ? error : new Error(String(error));
+    console.error("[TrackFoundry] direct media resolver failed", {
+      name: cause.name,
+      message: cause.message.slice(0, 500),
+    });
+
     const directFallback = await resolveDirectFallback(data, request);
     if (directFallback) return directFallback;
+
+    const isTimeout =
+      cause.name === "AbortError" ||
+      cause.name === "TimeoutError" ||
+      /timed? ?out|timeout|aborted/i.test(cause.message);
     return {
       file: null,
-      error:
-        "Não foi possível preparar este arquivo. O link pode estar privado, bloqueado ou indisponível. Sua lista do Pen Drive não mudou.",
+      error: isTimeout
+        ? "O servidor de extração demorou demais para responder. Tente novamente."
+        : "O servidor de extração falhou ao preparar a mídia. Consulte os logs do TrackFoundry para identificar a causa.",
     };
   }
 }
