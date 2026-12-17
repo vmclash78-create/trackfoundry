@@ -3,9 +3,37 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
+type WorkerBindings = Record<string, unknown>;
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
+
+/**
+ * Cloudflare passes Worker bindings as the second argument to fetch().
+ * The existing server modules use process.env, so bridge string bindings
+ * before loading any route or TanStack server entry. This runs only in the
+ * Worker server bundle; secrets are never serialized to the browser.
+ */
+function applyWorkerBindings(env: unknown): void {
+  if (!env || typeof env !== "object") {
+    throw new Error("Cloudflare Worker bindings are unavailable.");
+  }
+
+  const processLike = (globalThis as typeof globalThis & {
+    process?: { env?: Record<string, string | undefined> };
+  }).process;
+  if (!processLike?.env) {
+    throw new Error(
+      "Cloudflare Worker process.env is unavailable. Enable nodejs_compat for this Worker.",
+    );
+  }
+
+  for (const [name, value] of Object.entries(env as WorkerBindings)) {
+    if (typeof value === "string") {
+      processLike.env[name] = value;
+    }
+  }
+}
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
@@ -50,6 +78,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Apply bindings before importing any server module that reads process.env.
+      applyWorkerBindings(env);
+
       const requestUrl = new URL(request.url);
       if (requestUrl.pathname === "/api/shortcut") {
         const { handleShortcutRequest } = await import("./lib/shortcut.server");
