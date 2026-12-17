@@ -47,20 +47,48 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 async function injectPublicSupabaseConfig(response: Response, env: unknown): Promise<Response> {
   const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("text/html") || !env || typeof env !== "object") return response;
+  if (!contentType.toLowerCase().includes("text/html") || !env || typeof env !== "object") return response;
 
   const bindings = env as Record<string, unknown>;
-  const url = typeof bindings.SUPABASE_URL === "string" ? bindings.SUPABASE_URL : "";
-  const key = typeof bindings.SUPABASE_PUBLISHABLE_KEY === "string" ? bindings.SUPABASE_PUBLISHABLE_KEY : "";
-  if (!url || !key) return response;
+  const url = typeof bindings.SUPABASE_URL === "string" ? bindings.SUPABASE_URL.trim() : "";
+  const key = typeof bindings.SUPABASE_PUBLISHABLE_KEY === "string" ? bindings.SUPABASE_PUBLISHABLE_KEY.trim() : "";
+
+  // Never expose the service-role key. These two values are explicitly public Supabase config.
+  if (!url || !key) {
+    console.error("[TrackFoundry] Supabase public Worker bindings unavailable", {
+      hasUrl: Boolean(url),
+      hasPublishableKey: Boolean(key),
+    });
+    return response;
+  }
 
   const config = JSON.stringify({ url, key }).replace(/</g, "\\u003c");
-  const script = `<script>window.__TRACKFOUNDRY_SUPABASE__=${config};</script>`;
-  const html = (await response.text()).replace("</head>", `${script}</head>`);
+  const script = `<script data-trackfoundry-runtime-config>window.__TRACKFOUNDRY_SUPABASE__=Object.freeze(${config});</script>`;
+  const html = await response.text();
+
+  // Insert immediately after the opening head tag. Fall back to the document start
+  // (after doctype) so the config is always parsed before deferred/module app scripts.
+  const headMatch = html.match(/<head(?:\\s[^>]*)?>/i);
+  let updatedHtml: string;
+  if (headMatch && typeof headMatch.index === "number") {
+    const insertAt = headMatch.index + headMatch[0].length;
+    updatedHtml = html.slice(0, insertAt) + script + html.slice(insertAt);
+  } else {
+    const doctypeMatch = html.match(/^\\s*<!doctype[^>]*>/i);
+    if (doctypeMatch) {
+      const insertAt = doctypeMatch[0].length;
+      updatedHtml = html.slice(0, insertAt) + script + html.slice(insertAt);
+    } else {
+      updatedHtml = script + html;
+    }
+  }
+
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
-  return new Response(html, { status: response.status, statusText: response.statusText, headers });
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("cache-control", "no-store");
+  return new Response(updatedHtml, { status: response.status, statusText: response.statusText, headers });
 }
 
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
