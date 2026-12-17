@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { setWorkerEnv } from "./lib/worker-env";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,12 +45,31 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+async function injectPublicSupabaseConfig(response: Response, env: unknown): Promise<Response> {
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/html") || !env || typeof env !== "object") return response;
+
+  const bindings = env as Record<string, unknown>;
+  const url = typeof bindings.SUPABASE_URL === "string" ? bindings.SUPABASE_URL : "";
+  const key = typeof bindings.SUPABASE_PUBLISHABLE_KEY === "string" ? bindings.SUPABASE_PUBLISHABLE_KEY : "";
+  if (!url || !key) return response;
+
+  const config = JSON.stringify({ url, key }).replace(/</g, "\\u003c");
+  const script = `<script>window.__TRACKFOUNDRY_SUPABASE__=${config};</script>`;
+  const html = (await response.text()).replace("</head>", `${script}</head>`);
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  return new Response(html, { status: response.status, statusText: response.statusText, headers });
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      setWorkerEnv(env);
       const requestUrl = new URL(request.url);
       if (requestUrl.pathname === "/api/shortcut") {
         const { handleShortcutRequest } = await import("./lib/shortcut.server");
@@ -61,7 +81,8 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      return await injectPublicSupabaseConfig(normalized, env);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
