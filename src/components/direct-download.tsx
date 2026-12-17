@@ -285,7 +285,6 @@ export function DirectDownload({
         if (abort.signal.aborted || (error instanceof DOMException && error.name === "AbortError"))
           return;
         const message = error instanceof Error ? error.message : String(error);
-        const lowerMessage = message.toLowerCase();
         const userMessage =
           /timeout|timed out|aborterror/i.test(message)
             ? "A consulta ao servidor de extração expirou. Tente novamente."
