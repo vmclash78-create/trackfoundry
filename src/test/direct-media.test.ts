@@ -28,6 +28,7 @@ describe("direct media resolver", () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: "tunnel", url: "https://resolver.example/tunnel?id=1", filename: "audio.mp3" })));
     const result = await resolveDirectMedia({ url: "https://soundcloud.com/artist/track", format: "audio" }, { endpoint: "https://resolver.example/", key: "secret" }, fetcher);
     expect(result.file).toEqual({ url: "https://resolver.example/tunnel?id=1", filename: "audio.mp3" });
+    expect(fetcher.mock.calls[0]?.[1]?.redirect).toBe("follow");
     expect(fetcher.mock.calls[0]?.[1]?.headers.Authorization).toBe("Api-Key secret");
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({ alwaysProxy: true, downloadMode: "audio", audioFormat: "mp3" });
     expect(JSON.stringify(result)).not.toContain("secret");
