@@ -343,7 +343,7 @@ function Index() {
     <main
       className={`sf-studio-bg flex min-h-screen flex-col font-sans text-foreground ${previewTrack ? "pb-36" : ""}`}
     >
-      <header className="sf-fade sticky top-0 z-40 border-b border-[#29443C]/85 bg-[#050908]/88 backdrop-blur-xl">
+      <header className="sf-fade sticky top-0 z-40 border-b border-[#243A5A]/85 bg-[#05070D]/88 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <a
             href="/"
@@ -353,11 +353,11 @@ function Index() {
             <img
               src="/trackfoundry-mark.svg"
               alt=""
-              className="h-9 w-9 shrink-0 drop-shadow-[0_0_16px_rgba(0,223,165,0.24)]"
+              className="h-9 w-9 shrink-0 drop-shadow-[0_0_16px_rgba(96,165,250,0.24)]"
             />
             <span className="min-w-0">
               <span className="block font-display text-lg font-bold leading-tight tracking-tight">
-                Track<span className="text-[#00E5A8]">Foundry</span>
+                Track<span className="text-[#93C5FD]">Foundry</span>
               </span>
               <span className="block truncate text-[11px] text-muted-foreground">
                 Prepare Your Sound.
@@ -377,11 +377,11 @@ function Index() {
               }
               className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
                 direct
-                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,190,139,0.16)]"
+                  ? "border border-[#60A5FA]/60 bg-[#1E3A8A]/30 text-foreground shadow-[0_0_18px_rgba(59,130,246,0.16)]"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Zap className={`size-3.5 shrink-0 ${direct ? "text-[#00E5A8]" : ""}`} />
+              <Zap className={`size-3.5 shrink-0 ${direct ? "text-[#93C5FD]" : ""}`} />
               <span>Download direto</span>
             </button>
             <button
@@ -392,22 +392,22 @@ function Index() {
               }
               className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring min-[400px]:text-xs sm:gap-2 sm:px-3.5 sm:text-sm ${
                 !direct
-                  ? "border border-[#00DFA5]/60 bg-[#075A43]/30 text-foreground shadow-[0_0_18px_rgba(0,190,139,0.16)]"
+                  ? "border border-[#60A5FA]/60 bg-[#1E3A8A]/30 text-foreground shadow-[0_0_18px_rgba(59,130,246,0.16)]"
                   : "border border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <HardDrive className={`size-3.5 shrink-0 ${!direct ? "text-[#00E5A8]" : ""}`} />
+              <HardDrive className={`size-3.5 shrink-0 ${!direct ? "text-[#93C5FD]" : ""}`} />
               <span>Repertório e Pen Drive</span>
               {selected.length > 0 && (
-                <span className="rounded-full bg-[#00B982]/30 px-1.5 py-0.5 font-mono text-[10px] tabular-nums leading-none text-[#00E5A8]">
+                <span className="rounded-full bg-[#3B82F6]/30 px-1.5 py-0.5 font-mono text-[10px] tabular-nums leading-none text-[#93C5FD]">
                   {selected.length}
                 </span>
               )}
             </button>
           </nav>
 
-          <div className="order-2 hidden items-center gap-2 rounded-full border border-[#29443C] bg-[#0B1915]/90 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex md:order-3">
-            <Disc3 className="h-3.5 w-3.5 text-[#00E5A8]" />
+          <div className="order-2 hidden items-center gap-2 rounded-full border border-[#243A5A] bg-[#111D32]/90 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex md:order-3">
+            <Disc3 className="h-3.5 w-3.5 text-[#93C5FD]" />
             <span className="font-mono text-[11px]">
               {direct ? "MP4, MP3 & Fotos" : "MP3 192 kbps"}
             </span>
@@ -451,7 +451,7 @@ function Index() {
                 <div className="flex items-center gap-2.5">
                   <h2 className="font-display text-xl font-semibold">Monte sua lista</h2>
                   {selected.length > 0 && (
-                    <span className="rounded-full border border-[#00DFA5]/40 bg-[#075A43]/25 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[#00E5A8]">
+                    <span className="rounded-full border border-[#60A5FA]/40 bg-[#1E3A8A]/25 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[#93C5FD]">
                       {selected.length} na lista
                     </span>
                   )}
@@ -494,14 +494,14 @@ function Index() {
                       }}
                       className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm ${
                         active
-                          ? "border border-[#00DFA5]/60 bg-[#075A43]/28 text-foreground shadow-sm"
+                          ? "border border-[#60A5FA]/60 bg-[#1E3A8A]/28 text-foreground shadow-sm"
                           : "border border-transparent text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {value === "search" ? (
-                        <Search className={`size-3.5 ${active ? "text-[#00E5A8]" : ""}`} />
+                        <Search className={`size-3.5 ${active ? "text-[#93C5FD]" : ""}`} />
                       ) : (
-                        <Link2 className={`size-3.5 ${active ? "text-[#00E5A8]" : ""}`} />
+                        <Link2 className={`size-3.5 ${active ? "text-[#93C5FD]" : ""}`} />
                       )}
                       <span>{value === "search" ? "Pesquisar músicas" : "Links do YouTube"}</span>
                     </button>
@@ -557,7 +557,7 @@ function Index() {
               {searchMessage && (
                 <p
                   role="status"
-                  className="mt-4 break-words rounded-xl border border-[#00DFA5]/35 bg-[#075A43]/18 px-3.5 py-2.5 text-sm leading-relaxed text-foreground"
+                  className="mt-4 break-words rounded-xl border border-[#60A5FA]/35 bg-[#1E3A8A]/18 px-3.5 py-2.5 text-sm leading-relaxed text-foreground"
                 >
                   {searchMessage}
                 </p>
@@ -597,7 +597,7 @@ function Index() {
                   role="status"
                   className="sf-well mt-5 flex min-h-52 items-center justify-center gap-3 rounded-xl text-sm text-muted-foreground"
                 >
-                  <LoaderCircle className="h-5 w-5 animate-spin text-[#00E5A8]" />
+                  <LoaderCircle className="h-5 w-5 animate-spin text-[#93C5FD]" />
                   Buscando faixas…
                 </div>
               )}
@@ -619,14 +619,14 @@ function Index() {
               )}
               {!tracks.length && !searching && (
                 <div
-                  className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-[#29443C] bg-[#0A1512]/55 px-6 py-10 text-center transition-colors hover:border-[#00DFA5]/55"
+                  className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-[#243A5A] bg-[#0B1324]/55 px-6 py-10 text-center transition-colors hover:border-[#60A5FA]/55"
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => {
                     event.preventDefault();
                     if (!busy && !importing) void importAudio(event.dataTransfer.files);
                   }}
                 >
-                  <span className="mb-3 flex size-12 items-center justify-center rounded-2xl border border-[#29443C] bg-[#0B1915] text-[#00E5A8]">
+                  <span className="mb-3 flex size-12 items-center justify-center rounded-2xl border border-[#243A5A] bg-[#111D32] text-[#93C5FD]">
                     <Music2 className="h-6 w-6" strokeWidth={1.5} />
                   </span>
                   <h3 className="font-display text-base font-semibold">
@@ -730,14 +730,14 @@ function Index() {
                       className={`flex min-h-22 cursor-pointer flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-all active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
                         active
                           ? "sf-card-selected"
-                          : "border-[#29443C]/75 bg-[#0A1512]/85 text-muted-foreground hover:border-[#00DFA5]/45 hover:bg-[#0B1915] hover:text-foreground"
+                          : "border-[#243A5A]/75 bg-[#0B1324]/85 text-muted-foreground hover:border-[#60A5FA]/45 hover:bg-[#111D32] hover:text-foreground"
                       }`}
                     >
                       <span
                         className={`flex size-8 items-center justify-center rounded-lg border ${
                           active
-                            ? "border-[#00E5A8]/45 bg-[#00B982]/25 text-[#00E5A8]"
-                            : "border-[#29443C]/80 bg-[#0B1915] text-muted-foreground"
+                            ? "border-[#93C5FD]/45 bg-[#3B82F6]/25 text-[#93C5FD]"
+                            : "border-[#243A5A]/80 bg-[#111D32] text-muted-foreground"
                         }`}
                       >
                         <Icon className="size-4" />
@@ -763,7 +763,7 @@ function Index() {
                 />
               ) : (
                 <div className="sf-well mb-5 flex items-start gap-3 rounded-xl p-3.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#00E5A8]" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#93C5FD]" />
                   <p>
                     Baixa suas faixas do jeito original, sem editar nome ou capa. Seus MP3s locais
                     ficam intactos e vídeos do YouTube viram MP3 com título e miniatura originais.
@@ -775,7 +775,7 @@ function Index() {
                   <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Prévia do nome · Faixa 01
                   </p>
-                  <p className="break-words text-sm font-medium text-[#00E5A8]">
+                  <p className="break-words text-sm font-medium text-[#93C5FD]">
                     {outputName(selected[0], settings, 0)}
                   </p>
                   {selected.length > 1 && (
@@ -789,7 +789,7 @@ function Index() {
                         + {selected.length - 1}{" "}
                         {selected.length - 1 === 1 ? "faixa seguirá" : "faixas seguirão"} este
                         padrão ·{" "}
-                        <span className="font-medium text-[#00E5A8]">
+                        <span className="font-medium text-[#93C5FD]">
                           {showAllNames ? "Ocultar lista" : "Ver lista completa"}
                         </span>
                       </button>
@@ -822,14 +822,14 @@ function Index() {
                   className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     exportMode === "zip"
                       ? "sf-card-selected"
-                      : "border-[#29443C]/75 bg-[#0A1512]/75 text-muted-foreground hover:border-[#00DFA5]/45 hover:bg-[#0B1915] hover:text-foreground"
+                      : "border-[#243A5A]/75 bg-[#0B1324]/75 text-muted-foreground hover:border-[#60A5FA]/45 hover:bg-[#111D32] hover:text-foreground"
                   }`}
                 >
-                  <FolderArchive className="size-4 shrink-0 text-[#00E5A8]" />
+                  <FolderArchive className="size-4 shrink-0 text-[#93C5FD]" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 text-sm font-semibold">
                       <span>Baixar em ZIP</span>
-                      <span className="rounded bg-[#00B982]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#00E5A8]">
+                      <span className="rounded bg-[#3B82F6]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#93C5FD]">
                         Recomendado
                       </span>
                     </span>
@@ -837,7 +837,7 @@ function Index() {
                       Um único arquivo organizado para copiar ao Pen Drive
                     </span>
                   </span>
-                  {exportMode === "zip" && <Check className="size-4 shrink-0 text-[#00E5A8]" />}
+                  {exportMode === "zip" && <Check className="size-4 shrink-0 text-[#93C5FD]" />}
                 </button>
                 <button
                   type="button"
@@ -846,10 +846,10 @@ function Index() {
                   className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     exportMode === "individual"
                       ? "sf-card-selected"
-                      : "border-[#29443C]/75 bg-[#0A1512]/75 text-muted-foreground hover:border-[#00DFA5]/45 hover:bg-[#0B1915] hover:text-foreground"
+                      : "border-[#243A5A]/75 bg-[#0B1324]/75 text-muted-foreground hover:border-[#60A5FA]/45 hover:bg-[#111D32] hover:text-foreground"
                   }`}
                 >
-                  <Download className="size-4 shrink-0 text-[#00E5A8]" />
+                  <Download className="size-4 shrink-0 text-[#93C5FD]" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">Baixar Faixas Individuais</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -857,14 +857,14 @@ function Index() {
                     </span>
                   </span>
                   {exportMode === "individual" && (
-                    <Check className="size-4 shrink-0 text-[#00E5A8]" />
+                    <Check className="size-4 shrink-0 text-[#93C5FD]" />
                   )}
                 </button>
               </fieldset>
               {shouldSuggestZip(mobile, selected.length) && (
                 <p
                   role="status"
-                  className="mt-4 rounded-xl border border-[#00DFA5]/35 bg-[#075A43]/18 px-3.5 py-2.5 text-xs leading-relaxed text-foreground"
+                  className="mt-4 rounded-xl border border-[#60A5FA]/35 bg-[#1E3A8A]/18 px-3.5 py-2.5 text-xs leading-relaxed text-foreground"
                 >
                   Mais de 15 músicas no celular: recomendamos ZIP para evitar travamentos e muitos
                   downloads separados.
@@ -940,10 +940,10 @@ function Index() {
         </div>
       </div>
 
-      <footer className="border-t border-[#29443C]/70 bg-[#050908]/90">
+      <footer className="border-t border-[#243A5A]/70 bg-[#05070D]/90">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
           <span>
-            TrackFoundry <span className="mx-2 text-[#00E5A8]">/</span> Prepare Your Sound.
+            TrackFoundry <span className="mx-2 text-[#93C5FD]">/</span> Prepare Your Sound.
           </span>
           <span className="font-mono text-[11px]">A Source Foundry Product</span>
         </div>

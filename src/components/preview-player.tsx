@@ -236,7 +236,7 @@ export function PreviewPlayer({ track, onClose }: { track: MusicTrack; onClose: 
                   />
                 ) : (
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-secondary">
-                    <Music2 className="size-5 text-[#00E5A8]" />
+                    <Music2 className="size-5 text-[#93C5FD]" />
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
@@ -279,7 +279,7 @@ export function PreviewPlayer({ track, onClose }: { track: MusicTrack; onClose: 
               />
             ) : (
               <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-secondary">
-                <Music2 className="size-5 text-[#00E5A8]" />
+                <Music2 className="size-5 text-[#93C5FD]" />
               </div>
             )}
             <div className="min-w-0 flex-1">

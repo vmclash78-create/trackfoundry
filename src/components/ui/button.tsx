@@ -10,14 +10,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-[#00E5A8]/35 bg-gradient-to-r from-[#075A43] via-[#00B982] to-[#00DFA5] text-white shadow-[0_6px_22px_rgba(0,190,139,0.18)] hover:brightness-110 hover:shadow-[0_10px_28px_rgba(0,223,165,0.20)]",
+          "border border-[#93C5FD]/35 bg-gradient-to-r from-[#1E3A8A] via-[#3B82F6] to-[#60A5FA] text-white shadow-[0_6px_22px_rgba(59,130,246,0.18)] hover:brightness-110 hover:shadow-[0_10px_28px_rgba(96,165,250,0.20)]",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
-          "border border-[#29443C] bg-[#0B1915]/85 text-[#F2F7F4] shadow-sm hover:border-[#00DFA5]/60 hover:bg-[#12352B]",
+          "border border-[#243A5A] bg-[#111D32]/85 text-[#F3F6FC] shadow-sm hover:border-[#60A5FA]/60 hover:bg-[#14264A]",
         secondary:
-          "bg-[#0A1512] text-[#F2F7F4] border border-[#29443C] shadow-sm hover:bg-[#0B1915]",
-        ghost: "text-[#94A3B8] hover:bg-[#0B1915] hover:text-[#F2F7F4]",
-        link: "text-[#00E5A8] underline-offset-4 hover:underline",
+          "bg-[#0B1324] text-[#F3F6FC] border border-[#243A5A] shadow-sm hover:bg-[#111D32]",
+        ghost: "text-[#94A3B8] hover:bg-[#111D32] hover:text-[#F3F6FC]",
+        link: "text-[#93C5FD] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",

@@ -387,13 +387,13 @@ export function DirectDownload({
   return (
     <section aria-label="Download direto" className="mx-auto max-w-2xl py-2 sm:py-6">
       <div className="sf-reveal mb-6 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00DFA5]/35 bg-[#075A43]/20 px-3 py-1 text-[11px] font-medium text-[#00E5A8]">
-          <Sparkles className="size-3 text-[#00E5A8]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#60A5FA]/35 bg-[#1E3A8A]/20 px-3 py-1 text-[11px] font-medium text-[#93C5FD]">
+          <Sparkles className="size-3 text-[#93C5FD]" />
           Download direto · Redes sociais
         </span>
         <h2 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">
           Cole o link.{" "}
-          <span className="bg-gradient-to-r from-[#00E5A8] to-[#00DFA5] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[#93C5FD] to-[#60A5FA] bg-clip-text text-transparent">
             Escolha o arquivo.
           </span>
         </h2>
@@ -409,12 +409,12 @@ export function DirectDownload({
                 key={item}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all ${
                   active
-                    ? "border-[#00DFA5]/75 bg-[#075A43]/30 text-foreground shadow-[0_0_20px_rgba(0,190,139,0.16)]"
-                    : "border-[#29443C]/90 bg-[#0B1915]/75 text-muted-foreground"
+                    ? "border-[#60A5FA]/75 bg-[#1E3A8A]/30 text-foreground shadow-[0_0_20px_rgba(59,130,246,0.16)]"
+                    : "border-[#243A5A]/90 bg-[#111D32]/75 text-muted-foreground"
                 }`}
               >
                 <span
-                  className={`size-1.5 rounded-full ${active ? "bg-[#00E5A8] shadow-[0_0_8px_#00E5A8]" : "bg-[#00E5A8]/35"}`}
+                  className={`size-1.5 rounded-full ${active ? "bg-[#93C5FD] shadow-[0_0_8px_#93C5FD]" : "bg-[#93C5FD]/35"}`}
                 />
                 {item}
               </span>
@@ -449,8 +449,8 @@ export function DirectDownload({
               Link da mídia (vídeo, foto ou áudio)
             </label>
             {platform && capability && (
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#00E5A8]">
-                <Check className="size-3 text-[#00E5A8]" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#93C5FD]">
+                <Check className="size-3 text-[#93C5FD]" />
                 {platform} · {capability.label}
               </span>
             )}
@@ -459,7 +459,7 @@ export function DirectDownload({
           <div className="relative">
             <Link2
               className={`pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 transition-colors ${
-                platform ? "text-[#00E5A8]" : "text-muted-foreground"
+                platform ? "text-[#93C5FD]" : "text-muted-foreground"
               }`}
             />
             <input
@@ -491,7 +491,7 @@ export function DirectDownload({
 
           {preview.isPending && !card && !preparedFile && (
             <div className="sf-well mt-5 flex items-center gap-3 rounded-xl px-4 py-3.5 text-xs text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin text-[#00E5A8]" />
+              <LoaderCircle className="size-4 animate-spin text-[#93C5FD]" />
               Carregando prévia…
             </div>
           )}
@@ -561,13 +561,13 @@ export function DirectDownload({
                   onError={() => setThumbFailed(true)}
                 />
               ) : (
-                <div className="flex aspect-video w-full items-center justify-center bg-[#0A1512]">
+                <div className="flex aspect-video w-full items-center justify-center bg-[#0B1324]">
                   {format === "photo" ? (
-                    <ImageIcon className="size-8 text-[#00E5A8]" />
+                    <ImageIcon className="size-8 text-[#93C5FD]" />
                   ) : format === "audio" ? (
-                    <Music2 className="size-8 text-[#00E5A8]" />
+                    <Music2 className="size-8 text-[#93C5FD]" />
                   ) : (
-                    <Film className="size-8 text-[#00E5A8]" />
+                    <Film className="size-8 text-[#93C5FD]" />
                   )}
                 </div>
               )}
@@ -621,14 +621,14 @@ export function DirectDownload({
                     className={`group relative flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition-all active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:flex-col sm:items-start sm:gap-2 sm:p-3.5 ${
                       active
                         ? "sf-card-selected"
-                        : "border-[#29443C]/75 bg-[#0A1512]/85 text-muted-foreground hover:border-[#00DFA5]/45 hover:bg-[#0B1915] hover:text-foreground"
+                        : "border-[#243A5A]/75 bg-[#0B1324]/85 text-muted-foreground hover:border-[#60A5FA]/45 hover:bg-[#111D32] hover:text-foreground"
                     }`}
                   >
                     <span
                       className={`flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                         active
-                          ? "border-[#00E5A8]/45 bg-[#00B982]/25 text-[#00E5A8]"
-                          : "border-[#29443C]/80 bg-[#0B1915] text-muted-foreground group-hover:text-[#00E5A8]"
+                          ? "border-[#93C5FD]/45 bg-[#3B82F6]/25 text-[#93C5FD]"
+                          : "border-[#243A5A]/80 bg-[#111D32] text-muted-foreground group-hover:text-[#93C5FD]"
                       }`}
                     >
                       <Icon className="size-4" />
@@ -640,7 +640,7 @@ export function DirectDownload({
                       </span>
                     </span>
                     {active && (
-                      <Check className="size-4 shrink-0 text-[#00E5A8] sm:absolute sm:right-3 sm:top-3" />
+                      <Check className="size-4 shrink-0 text-[#93C5FD] sm:absolute sm:right-3 sm:top-3" />
                     )}
                   </button>
                 );
@@ -683,7 +683,7 @@ export function DirectDownload({
         )}
 
         {preparedFile && !preparing && (
-          <div className="sf-fade mt-6 rounded-xl border border-[#00DFA5]/45 bg-[#075A43]/18 p-4 shadow-[0_0_28px_rgba(0,190,139,0.12)]">
+          <div className="sf-fade mt-6 rounded-xl border border-[#60A5FA]/45 bg-[#1E3A8A]/18 p-4 shadow-[0_0_28px_rgba(59,130,246,0.12)]">
             {isMultiGallery ? (
               <Button
                 type="button"
@@ -721,7 +721,7 @@ export function DirectDownload({
       <div className="sf-reveal sf-delay-2 mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {WORKFLOW_STEPS.map((step) => (
           <div key={step.num} className="sf-panel flex items-start gap-3 rounded-xl px-4 py-3.5">
-            <span className="font-mono text-xs font-medium text-[#00E5A8]">{step.num}</span>
+            <span className="font-mono text-xs font-medium text-[#93C5FD]">{step.num}</span>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-foreground">{step.title}</p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{step.detail}</p>

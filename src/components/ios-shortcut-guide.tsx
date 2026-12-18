@@ -21,8 +21,8 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
     <div className="sf-panel-elevated sf-reveal sf-delay-2 mt-5 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#00DFA5]/40 bg-[#075A43]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#00E5A8]">
-            <Smartphone className="size-3 text-[#00E5A8]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#60A5FA]/40 bg-[#1E3A8A]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#93C5FD]">
+            <Smartphone className="size-3 text-[#93C5FD]" />
             iOS 15+ · Atalhos da Apple
           </div>
           <h3 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
@@ -51,7 +51,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
               <Button
                 asChild
                 variant="outline"
-                className="mt-2 h-10 gap-2 rounded-xl border-[#00DFA5]/40 bg-[#075A43]/10 px-4 text-[#00E5A8] hover:bg-[#075A43]/20 hover:text-[#00E5A8]"
+                className="mt-2 h-10 gap-2 rounded-xl border-[#60A5FA]/40 bg-[#1E3A8A]/10 px-4 text-[#93C5FD] hover:bg-[#1E3A8A]/20 hover:text-[#93C5FD]"
               >
                 <a href={getIosShortcutRunUrl()} aria-label="Abrir o atalho TrackFoundry no iPhone">
                   <Play className="size-3.5" />
@@ -75,7 +75,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             Instale uma vez e depois abra direto pelo app Atalhos.
           </p>
           {!officialUrl && (
-            <p className="mt-1 text-center text-[11px] text-[#00E5A8]/90 sm:text-right">
+            <p className="mt-1 text-center text-[11px] text-[#93C5FD]/90 sm:text-right">
               Publicação oficial no iCloud pendente de ativação pelo administrador.
             </p>
           )}
@@ -85,7 +85,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="sf-well rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <CheckCircle2 className="size-3.5 text-[#00E5A8]" />
+            <CheckCircle2 className="size-3.5 text-[#93C5FD]" />
             <span>Compatibilidade</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
@@ -96,7 +96,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
 
         <div className="sf-well rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Share className="size-3.5 text-[#00E5A8]" />
+            <Share className="size-3.5 text-[#93C5FD]" />
             <span>Como usar após instalar</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
