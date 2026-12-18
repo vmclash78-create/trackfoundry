@@ -117,7 +117,7 @@ export async function resolveDirectMedia(
   const expandedUrl = await expandInstagramShareUrl(parsedInput.url, request);
   // Never send an unresolved /share/ shortlink to Cobalt: it cannot extract it.
   // Fail here with a precise message rather than misreporting a generic provider error.
-  if (/^\\/share\\/[\\w-]+\\/?$/.test(new URL(expandedUrl).pathname)) {
+  if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
     return {
       file: null,
       error: "Não foi possível converter este link de compartilhamento do Instagram em uma publicação. Abra o link no Instagram e copie o link do Reel ou da publicação.",
