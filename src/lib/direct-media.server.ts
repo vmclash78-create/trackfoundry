@@ -37,12 +37,21 @@ async function expandInstagramShareUrl(rawUrl: string, request: typeof fetch): P
       },
     });
     const candidates = [response.url];
-    if (!response.url || new URL(response.url).pathname === parsed.pathname) {
-      const html = await response.text();
-      const canonical =
-        /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html)?.[1] ||
-        /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
-      if (canonical) candidates.push(canonical.replace(/&amp;/g, "&"));
+    const html = await response.text();
+
+    // Instagram varies the order of attributes in canonical and Open Graph tags.
+    // Parse the tag first, then read rel/property and href/content independently.
+    for (const tag of html.match(/<(?:link|meta)\\b[^>]*>/gi) ?? []) {
+      const attr = (name: string) =>
+        new RegExp(`\\\\b${name}\\\\s*=\\\\s*["']([^"']+)["']`, "i")
+          .exec(tag)?.[1]?.replace(/&amp;/g, "&");
+      const rel = attr("rel")?.toLowerCase();
+      const property = attr("property")?.toLowerCase();
+      const name = attr("name")?.toLowerCase();
+      if (rel === "canonical" || property === "og:url" || name === "twitter:url") {
+        const value = attr("href") || attr("content");
+        if (value) candidates.push(value);
+      }
     }
     for (const candidate of candidates) {
       if (!candidate) continue;
@@ -106,6 +115,14 @@ export async function resolveDirectMedia(
 ): Promise<DirectMediaResult> {
   const parsedInput = directMediaSchema.parse(input);
   const expandedUrl = await expandInstagramShareUrl(parsedInput.url, request);
+  // Never send an unresolved /share/ shortlink to Cobalt: it cannot extract it.
+  // Fail here with a precise message rather than misreporting a generic provider error.
+  if (/^\\/share\\/[\\w-]+\\/?$/.test(new URL(expandedUrl).pathname)) {
+    return {
+      file: null,
+      error: "Não foi possível converter este link de compartilhamento do Instagram em uma publicação. Abra o link no Instagram e copie o link do Reel ou da publicação.",
+    };
+  }
   const data: DirectMediaInput = { ...parsedInput, url: expandedUrl };
   if (!config.endpoint) {
     const directFallback = await resolveDirectFallback(data, request);
