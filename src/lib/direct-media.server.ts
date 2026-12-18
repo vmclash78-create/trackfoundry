@@ -41,9 +41,9 @@ async function expandInstagramShareUrl(rawUrl: string, request: typeof fetch): P
 
     // Instagram varies the order of attributes in canonical and Open Graph tags.
     // Parse the tag first, then read rel/property and href/content independently.
-    for (const tag of html.match(/<(?:link|meta)\\b[^>]*>/gi) ?? []) {
+    for (const tag of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
       const attr = (name: string) =>
-        new RegExp(`\\\\b${name}\\\\s*=\\\\s*["']([^"']+)["']`, "i")
+        new RegExp(`\\b${name}\\s*=\\s*[\"']([^\"']+)[\"']`, "i")
           .exec(tag)?.[1]?.replace(/&amp;/g, "&");
       const rel = attr("rel")?.toLowerCase();
       const property = attr("property")?.toLowerCase();
