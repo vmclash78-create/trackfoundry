@@ -128,7 +128,7 @@ export async function resolveDirectMedia(
       throw new Error("Invalid resolver configuration");
     const response = await request(endpoint, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(70000),
       headers: {
         Accept: "application/json",
