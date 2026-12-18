@@ -52,9 +52,11 @@ describe("DirectDownload", () => {
   it("renders the signed iCloud install link and direct launch only after publication", () => {
     const { rerender } = render(<IosShortcutGuide shortcutUrl={null} />);
     expect(screen.getByRole("button", { name: /Instalar no iPhone/i })).toBeDisabled();
-    expect(screen.getByText(/Instale uma vez e depois abra direto/i)).toBeInTheDocument();
+    expect(screen.getByText(/escolha TrackFoundry no menu Compartilhar/i)).toBeInTheDocument();
+    expect(screen.getByText("Campo correto para baixar")).toBeInTheDocument();
+    expect(screen.getByText(/downloadUrl/)).toBeInTheDocument();
     rerender(<IosShortcutGuide shortcutUrl="https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567" />);
     expect(screen.getByRole("link", { name: /Instalar no iPhone/i })).toHaveAttribute("href", "https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567");
-    expect(screen.getByRole("link", { name: /Abrir o atalho TrackFoundry/i })).toHaveAttribute("href", "shortcuts://run-shortcut?name=TrackFoundry");
+    expect(screen.getByRole("link", { name: /Executar o atalho TrackFoundry/i })).toHaveAttribute("href", "shortcuts://run-shortcut?name=TrackFoundry");
   });
 });

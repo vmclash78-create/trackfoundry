@@ -29,8 +29,8 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             Atalho para iPhone
           </h3>
           <p className="max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            Baixe vídeos, fotos e músicas diretamente pelo menu Compartilhar do seu iPhone com o
-            TrackFoundry.
+            Envie links de vídeos, fotos e músicas ao TrackFoundry pelo menu Compartilhar do seu
+            iPhone.
           </p>
         </div>
 
@@ -53,9 +53,9 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
                 variant="outline"
                 className="mt-2 h-10 gap-2 rounded-xl border-[#60A5FA]/40 bg-[#1E3A8A]/10 px-4 text-[#93C5FD] hover:bg-[#1E3A8A]/20 hover:text-[#93C5FD]"
               >
-                <a href={getIosShortcutRunUrl()} aria-label="Abrir o atalho TrackFoundry no iPhone">
+                <a href={getIosShortcutRunUrl()} aria-label="Executar o atalho TrackFoundry no iPhone">
                   <Play className="size-3.5" />
-                  Abrir TrackFoundry
+                  Executar atalho
                 </a>
               </Button>
             </>
@@ -72,7 +72,7 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             </Button>
           )}
           <p className="mt-1.5 text-center text-[11px] text-muted-foreground sm:text-right">
-            Instale uma vez e depois abra direto pelo app Atalhos.
+            Depois de instalar, escolha TrackFoundry no menu Compartilhar.
           </p>
           {!officialUrl && (
             <p className="mt-1 text-center text-[11px] text-[#93C5FD]/90 sm:text-right">
@@ -86,11 +86,12 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
         <div className="sf-well rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <CheckCircle2 className="size-3.5 text-[#93C5FD]" />
-            <span>Compatibilidade</span>
+            <span>Instalação</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Compatível com iPhone e iPad (iOS 15 ou superior) usando o aplicativo oficial Atalhos da
-            Apple.
+            Toque em <strong>Instalar no iPhone</strong>, escolha <strong>Obter Atalho</strong> no
+            iCloud e confirme <strong>Adicionar Atalho</strong> no app Atalhos. Compatível com iPhone
+            e iPad (iOS 15+).
           </p>
         </div>
 
@@ -100,11 +101,22 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             <span>Como usar após instalar</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Toque em <strong>Compartilhar</strong> em qualquer mídia e selecione{" "}
+            Na mídia, toque em <strong>Compartilhar</strong> e selecione{" "}
             <strong>TrackFoundry</strong>. Vídeos e fotos salvam em <strong>Fotos</strong>; áudios
             MP3 vão para <strong>Arquivos</strong>.
           </p>
         </div>
+      </div>
+
+      <div className="sf-well mt-2.5 rounded-xl px-3.5 py-3">
+        <p className="text-xs font-semibold text-foreground">Campo correto para baixar</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          Se estiver configurando o atalho manualmente, obtenha{" "}
+          <code className="rounded bg-[#0B1324] px-1 font-mono text-[#93C5FD]">downloadUrl</code>{" "}
+          do dicionário e use-o na ação <strong>Obter Conteúdo de URL</strong>.{" "}
+          <code className="font-mono">ok</code> só indica sucesso;{" "}
+          <code className="font-mono">url</code> é um link temporário.
+        </p>
       </div>
     </div>
   );
