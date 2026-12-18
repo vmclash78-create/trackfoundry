@@ -309,7 +309,7 @@ export async function handleShortcutRequest(
       try {
         const tunnelRes = await fetcher(primary.url, {
           signal: AbortSignal.timeout(70000),
-          redirect: "error",
+          redirect: "manual",
           referrerPolicy: "no-referrer",
         });
         if (tunnelRes.ok && tunnelRes.body) return attachmentResponse(tunnelRes, primary.filename);
