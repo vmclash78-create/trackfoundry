@@ -74,11 +74,6 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
           <p className="mt-1.5 text-center text-[11px] text-muted-foreground sm:text-right">
             Depois de instalar, escolha TrackFoundry no menu Compartilhar.
           </p>
-          {!officialUrl && (
-            <p className="mt-1 text-center text-[11px] text-[#93C5FD]/90 sm:text-right">
-              Publicação oficial no iCloud pendente de ativação pelo administrador.
-            </p>
-          )}
         </div>
       </div>
 
@@ -92,6 +87,12 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
             Toque em <strong>Instalar no iPhone</strong>, escolha <strong>Obter Atalho</strong> no
             iCloud e confirme <strong>Adicionar Atalho</strong> no app Atalhos. Compatível com iPhone
             e iPad (iOS 15+).
+          </p>
+          <p className="mt-2 border-t border-border/70 pt-2 text-[11px] leading-relaxed text-muted-foreground">
+            Se editar manualmente, use{" "}
+            <code className="font-mono text-[#93C5FD]">downloadUrl</code> (não{" "}
+            <code className="font-mono">ok</code>) para baixar; <code className="font-mono">url</code>{" "}
+            é temporário.
           </p>
         </div>
 
@@ -108,16 +109,6 @@ export function IosShortcutGuide({ shortcutUrl }: IosShortcutGuideProps) {
         </div>
       </div>
 
-      <div className="sf-well mt-2.5 rounded-xl px-3.5 py-3">
-        <p className="text-xs font-semibold text-foreground">Campo correto para baixar</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Se estiver configurando o atalho manualmente, obtenha{" "}
-          <code className="rounded bg-[#0B1324] px-1 font-mono text-[#93C5FD]">downloadUrl</code>{" "}
-          do dicionário e use-o na ação <strong>Obter Conteúdo de URL</strong>.{" "}
-          <code className="font-mono">ok</code> só indica sucesso;{" "}
-          <code className="font-mono">url</code> é um link temporário.
-        </p>
-      </div>
     </div>
   );
 }

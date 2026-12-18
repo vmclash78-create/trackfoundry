@@ -5,6 +5,8 @@ const PLACEHOLDER_ID_REGEX = /^(?:0+|1+|a+|x+|(?:test|example|placeholder).*|seu
 
 export const SHORTCUT_API_ENDPOINT = "https://trackfoundry.vmclash78.workers.dev/api/shortcut";
 export const IOS_SHORTCUT_NAME = "TrackFoundry";
+export const DEFAULT_IOS_SHORTCUT_URL =
+  "https://www.icloud.com/shortcuts/7fbd0d6db49c45538fe3527f69b82e65";
 
 /**
  * Opens a shortcut that has already been installed on an Apple device.
@@ -32,7 +34,7 @@ export function parseOfficialIcloudShortcutUrl(value: string | undefined | null)
   return `https://www.icloud.com/shortcuts/${shortcutId}`;
 }
 
-export function getOfficialIosShortcutUrl(): string | null {
+export function getOfficialIosShortcutUrl(): string {
   const raw = import.meta.env["VITE_IOS_SHORTCUT_URL"] as string | undefined;
-  return parseOfficialIcloudShortcutUrl(raw);
+  return parseOfficialIcloudShortcutUrl(raw) ?? DEFAULT_IOS_SHORTCUT_URL;
 }

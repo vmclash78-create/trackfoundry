@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectDownload } from "@/components/direct-download";
 import { IosShortcutGuide } from "@/components/ios-shortcut-guide";
+import { DEFAULT_IOS_SHORTCUT_URL, getOfficialIosShortcutUrl } from "@/lib/ios-shortcut";
 
 const serverResolveMock = vi.fn();
 const serverPreviewMock = vi.fn();
@@ -53,10 +54,18 @@ describe("DirectDownload", () => {
     const { rerender } = render(<IosShortcutGuide shortcutUrl={null} />);
     expect(screen.getByRole("button", { name: /Instalar no iPhone/i })).toBeDisabled();
     expect(screen.getByText(/escolha TrackFoundry no menu Compartilhar/i)).toBeInTheDocument();
-    expect(screen.getByText("Campo correto para baixar")).toBeInTheDocument();
     expect(screen.getByText(/downloadUrl/)).toBeInTheDocument();
     rerender(<IosShortcutGuide shortcutUrl="https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567" />);
     expect(screen.getByRole("link", { name: /Instalar no iPhone/i })).toHaveAttribute("href", "https://www.icloud.com/shortcuts/9b2c8e1d4a7f41e8b3c2d9a0f1234567");
     expect(screen.getByRole("link", { name: /Executar o atalho TrackFoundry/i })).toHaveAttribute("href", "shortcuts://run-shortcut?name=TrackFoundry");
+  });
+
+  it("uses the published iCloud link when no shortcut URL is configured", () => {
+    vi.stubEnv("VITE_IOS_SHORTCUT_URL", "");
+    try {
+      expect(getOfficialIosShortcutUrl()).toBe(DEFAULT_IOS_SHORTCUT_URL);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
