@@ -196,12 +196,16 @@ export async function resolveDirectMedia(
           error:
             "O servidor de extração falhou ao buscar esta plataforma no momento. Tente novamente em instantes.",
         };
-      if (code.startsWith("error.api.fetch") || code.startsWith("error.api.content"))
+      if (code.startsWith("error.api.fetch") || code.startsWith("error.api.content")) {
+        const platform = socialPlatform(data.url);
         return {
           file: null,
           error:
-            "O Instagram recusou a extração deste link. Isso pode ocorrer com links de compartilhamento, conteúdo que exige login ou bloqueio temporário. Tente copiar o link direto da publicação/Reel, em vez do link /share/.",
+            platform === "Instagram"
+              ? "O Cobalt não conseguiu obter a mídia deste Reel no Instagram. O link está no formato correto; a falha ocorreu na extração do conteúdo. Pode ser uma restrição temporária do Instagram, exigência de login ou limitação do servidor de extração."
+              : `O servidor de extração não conseguiu obter a mídia desta publicação em ${platform}.`,
         };
+      }
     }
     if (!response.ok)
       return {
