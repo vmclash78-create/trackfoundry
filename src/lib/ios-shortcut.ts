@@ -3,7 +3,7 @@ const OFFICIAL_ICLOUD_SHORTCUT_REGEX =
 
 const PLACEHOLDER_ID_REGEX = /^(?:0+|1+|a+|x+|(?:test|example|placeholder).*|seu[-_]?id.*)$/i;
 
-export const SHORTCUT_API_ENDPOINT = "https://trackfoundry.pages.dev/api/shortcut";
+export const SHORTCUT_API_ENDPOINT = "https://trackfoundry.vmclash78.workers.dev/api/shortcut";
 export const IOS_SHORTCUT_NAME = "TrackFoundry";
 
 /**
