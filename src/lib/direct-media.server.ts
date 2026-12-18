@@ -148,12 +148,23 @@ export async function resolveDirectMedia(
     if (!response.ok) {
       const directFallback = await resolveDirectFallback(data, request);
       if (directFallback) return directFallback;
-      const code = await response.text().then((t) => {
-        try {
-          return String(JSON.parse(t)?.error?.code ?? "");
-        } catch {
-          return "";
-        }
+      const providerBody = await response.text();
+      let code = "";
+      let providerMessage = "";
+      try {
+        const providerJson = JSON.parse(providerBody);
+        code = String(providerJson?.error?.code ?? "");
+        providerMessage = String(providerJson?.error?.message ?? "");
+      } catch {
+        // Do not expose or log arbitrary provider response bodies.
+      }
+      // Log only provider status and a constrained error code; never the input URL,
+      // resolver URL, credentials, or raw response body.
+      console.error("[TrackFoundry] media provider rejected request", {
+        status: response.status,
+        code: code.slice(0, 120),
+        message: providerMessage.slice(0, 180),
+        platform: socialPlatform(data.url),
       });
       if (code.includes("youtube"))
         return {
@@ -171,7 +182,7 @@ export async function resolveDirectMedia(
         return {
           file: null,
           error:
-            "Não foi possível baixar este link. Ele pode estar privado, removido ou bloqueado pela plataforma.",
+            "O Instagram recusou a extração deste link. Isso pode ocorrer com links de compartilhamento, conteúdo que exige login ou bloqueio temporário. Tente copiar o link direto da publicação/Reel, em vez do link /share/.",
         };
     }
     if (!response.ok)
