@@ -43,7 +43,7 @@ export async function getMediaResolverStatus(
   if (!config.endpoint) return { configured: false, reachable: false, source: null };
   try {
     // A resolver may not expose a health route; any HTTP response proves the origin is reachable.
-    await fetcher(config.endpoint, { method: "OPTIONS", redirect: "error", signal: AbortSignal.timeout(5000) });
+    await fetcher(config.endpoint, { method: "OPTIONS", redirect: "manual", signal: AbortSignal.timeout(5000) });
     return { configured: true, reachable: true, source: config.source };
   } catch {
     return { configured: true, reachable: false, source: config.source };
