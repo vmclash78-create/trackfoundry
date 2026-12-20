@@ -137,7 +137,7 @@ function extractInstagramCarouselUrls(html: string): InstagramCarouselItem[] {
   const scanVersionUrls = (field: string, kind: "photo" | "video") => {
     const expression = new RegExp('"' + field + '"\\s*:\\s*\\[([\\s\\S]{0,50000}?)\\]', "g");
     for (const match of html.matchAll(expression)) {
-      for (const urlMatch of (match[1] || "").matchAll(/"url"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)) {
+      for (const urlMatch of (match[1] || "").matchAll(/"url"\s*:\s*"((?:\\.|[^"\\])*)"/g)) {
         add(urlMatch[1], kind);
       }
     }
