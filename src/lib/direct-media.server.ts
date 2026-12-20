@@ -236,10 +236,12 @@ export async function resolveDirectMedia(
       ) {
         throw new Error("Unsafe media URL");
       }
-      // Respect the requested format even when the provider returns a misleading filename.
-      const kind = data.format;
+      // Prefer the actual media extension returned by the provider. Instagram /p/
+      // posts may resolve to a photo, video, or carousel regardless of the fallback format.
+      const providerFilename = typeof json.filename === "string" ? json.filename : undefined;
+      const kind = inferMediaKind(parsedRedirect.href, providerFilename, undefined, data.format);
       const safeName = sanitizeDirectFilename(
-        typeof json.filename === "string" ? json.filename : undefined,
+        providerFilename,
         kind,
         parsedRedirect.href,
       );
