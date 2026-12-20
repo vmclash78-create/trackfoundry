@@ -364,6 +364,73 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("falls back to individual Instagram carousel photos when Cobalt fails on a mixed carousel", async () => {
+    const embedHtml = JSON.stringify({
+      carousel_media: [
+        { display_url: "https://scontent.cdninstagram.com/photo-one.jpg" },
+        { video_url: "https://scontent.cdninstagram.com/video-one.mp4" },
+        { display_url: "https://scontent.cdninstagram.com/photo-two.jpg" },
+      ],
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "error", error: { code: "error.api.fetch" } }), { status: 400 }),
+      )
+      .mockResolvedValueOnce(new Response(embedHtml, { status: 200 }));
+
+    const response = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.pages.dev/api/shortcut?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FAbCdEf123%2F&format=photo&shortcut=1",
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json() as {
+      ok: boolean;
+      kind: string;
+      items: Array<{ kind: string; filename: string; downloadUrl: string }>;
+    };
+    expect(payload.ok).toBe(true);
+    expect(payload.kind).toBe("photo");
+    expect(payload.items).toHaveLength(2);
+    expect(payload.items.map((item) => item.kind)).toEqual(["photo", "photo"]);
+    expect(payload.items[0]?.filename).toBe("instagram_AbCdEf123_1.jpg");
+    expect(payload.items[1]?.downloadUrl).toContain("index=1");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps Instagram carousel videos available when video is selected", async () => {
+    const embedHtml = JSON.stringify({
+      carousel_media: [
+        { display_url: "https://scontent.cdninstagram.com/photo-one.jpg" },
+        { video_url: "https://scontent.cdninstagram.com/video-one.mp4" },
+        { video_url: "https://scontent.cdninstagram.com/video-two.mp4" },
+      ],
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "error", error: { code: "error.api.fetch" } }), { status: 400 }),
+      )
+      .mockResolvedValueOnce(new Response(embedHtml, { status: 200 }));
+
+    const response = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.pages.dev/api/shortcut?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FAbCdEf123%2F&format=video&shortcut=1",
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    const payload = await response.json() as {
+      ok: boolean;
+      items: Array<{ kind: string; filename: string }>;
+    };
+    expect(payload.ok).toBe(true);
+    expect(payload.items).toHaveLength(2);
+    expect(payload.items.map((item) => item.kind)).toEqual(["video", "video"]);
+    expect(payload.items[1]?.filename).toBe("instagram_AbCdEf123_2.mp4");
+  });
+
   it("validates official Apple iCloud Shortcut URLs and rejects placeholders", () => {
     expect(
       parseOfficialIcloudShortcutUrl(
