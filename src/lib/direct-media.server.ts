@@ -120,7 +120,7 @@ export async function resolveDirectMedia(
   if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
     return {
       file: null,
-      error: "Não foi possível converter este link de compartilhamento do Instagram em uma publicação. Abra o link no Instagram e copie o link do Reel ou da publicação.",
+      error: "Não foi possível resolver este link compartilhado do Instagram. Abra o Story público no Instagram e copie novamente o link. Se o Instagram exigir login, o servidor não conseguirá acessar a mídia sem uma sessão autorizada.",
     };
   }
   const data: DirectMediaInput = { ...parsedInput, url: expandedUrl };
@@ -202,7 +202,9 @@ export async function resolveDirectMedia(
           file: null,
           error:
             platform === "Instagram"
-              ? "O Cobalt não conseguiu obter a mídia deste Reel no Instagram. O link está no formato correto; a falha ocorreu na extração do conteúdo. Pode ser uma restrição temporária do Instagram, exigência de login ou limitação do servidor de extração."
+              ? (/^\/stories\/[^/]+\/\d+\/?$/.test(new URL(data.url).pathname)
+                  ? "O Cobalt reconheceu o link do Story, mas não conseguiu extrair a mídia. Stories podem exigir uma sessão autorizada ou suporte específico do servidor de extração."
+                  : "O Cobalt não conseguiu obter a mídia desta publicação ou Reel do Instagram. O link está no formato correto; a falha ocorreu na extração do conteúdo. Pode ser uma restrição temporária do Instagram, exigência de login ou limitação do servidor de extração.")
               : `O servidor de extração não conseguiu obter a mídia desta publicação em ${platform}.`,
         };
       }
