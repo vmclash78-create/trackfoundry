@@ -45,9 +45,9 @@ export async function fetchInstagramCarouselItems(
   request: typeof fetch = fetch,
 ): Promise<InstagramCarouselItem[]> {
   try {
-    const match = new URL(cleanUrl).pathname.match(/^\\/(p|reel|reels)\\/([\\w-]+)\\/?$/);
+    const match = new URL(cleanUrl).pathname.match(/^\/(p|reel|reels)\/([\w-]+)\/?$/);
     if (!match) return [];
-    const embedUrl = `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
+    const embedUrl = \`https://www.instagram.com/\${match[1]}/\${match[2]}/embed/captioned/\`;
     const response = await request(embedUrl, {
       signal: AbortSignal.timeout(10000),
       headers: {
@@ -64,9 +64,12 @@ export async function fetchInstagramCarouselItems(
       try {
         const parsed = new URL(decoded);
         const host = parsed.hostname.toLowerCase();
-        if (parsed.protocol !== "https:" ||
-            !(host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net")) ||
-            parsed.username || parsed.password) return;
+        if (
+          parsed.protocol !== "https:" ||
+          !(host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net")) ||
+          parsed.username ||
+          parsed.password
+        ) return;
         if (!found.some((item) => item.url === parsed.href)) {
           found.push({ url: parsed.href, kind });
         }
@@ -75,10 +78,10 @@ export async function fetchInstagramCarouselItems(
       }
     };
 
-    for (const match of html.matchAll(/"display_url"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)) {
+    for (const match of html.matchAll(/"display_url"\s*:\s*"((?:\\.|[^"\\])*)"/g)) {
       add(match[1], "photo");
     }
-    for (const match of html.matchAll(/"video_url"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)) {
+    for (const match of html.matchAll(/"video_url"\s*:\s*"((?:\\.|[^"\\])*)"/g)) {
       add(match[1], "video");
     }
     return found.slice(0, 20);
