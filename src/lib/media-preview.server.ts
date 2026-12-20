@@ -21,6 +21,72 @@ function decodeHtmlEntities(value: string): string {
     );
 }
 
+export type InstagramCarouselItem = {
+  url: string;
+  kind: "photo" | "video";
+};
+
+function decodeInstagramJsonUrl(value: string): string {
+  return value
+    .replace(/\\u0026/gi, "&")
+    .replace(/\\u003d/gi, "=")
+    .replace(/\\u0025/gi, "%")
+    .replace(/\\\//g, "/")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Instagram's embed HTML may include the individual GraphSidecar media URLs.
+ * This is a best-effort fallback for cases where the resolver returns only
+ * the carousel cover or fails to produce a picker.
+ */
+export async function fetchInstagramCarouselItems(
+  cleanUrl: string,
+  request: typeof fetch = fetch,
+): Promise<InstagramCarouselItem[]> {
+  try {
+    const match = new URL(cleanUrl).pathname.match(/^\\/(p|reel|reels)\\/([\\w-]+)\\/?$/);
+    if (!match) return [];
+    const embedUrl = `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
+    const response = await request(embedUrl, {
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+    });
+    if (!response.ok) return [];
+    const html = await response.text();
+    const found: InstagramCarouselItem[] = [];
+    const add = (raw: string, kind: "photo" | "video") => {
+      const decoded = decodeInstagramJsonUrl(raw);
+      try {
+        const parsed = new URL(decoded);
+        const host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== "https:" ||
+            !(host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net")) ||
+            parsed.username || parsed.password) return;
+        if (!found.some((item) => item.url === parsed.href)) {
+          found.push({ url: parsed.href, kind });
+        }
+      } catch {
+        // Ignore malformed or non-URL values in Instagram's embed payload.
+      }
+    };
+
+    for (const match of html.matchAll(/"display_url"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)) {
+      add(match[1], "photo");
+    }
+    for (const match of html.matchAll(/"video_url"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)) {
+      add(match[1], "video");
+    }
+    return found.slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
 async function fetchInstagramPreview(
   cleanUrl: string,
   request: typeof fetch,
