@@ -278,7 +278,7 @@ export async function handleShortcutRequest(
         ...item,
         // Do not trust a requested format when the resolver actually returned
         // a different media type (for example, an MP4 for a photo request).
-        kind: inferMediaKind(item.url, undefined, undefined, targetFormat),
+        kind: inferMediaKind(item.url, undefined, undefined, item.kind),
       }))
     : resolved.file
       ? [
