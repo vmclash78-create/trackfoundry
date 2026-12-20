@@ -228,7 +228,8 @@ export function inferFormatForUrl(rawUrl: string, platform: SocialPlatform): Dir
     if (
       (platform === "TikTok" && /\/photo\/\d+/.test(path)) ||
       (platform === "Twitter/X" && /\/photo\/\d+/.test(path)) ||
-      (platform === "Instagram" && /^\/p\//.test(path)) ||
+      // Instagram /p/ is ambiguous: it can contain a photo, video, or carousel.
+      // Leave it to the resolver instead of forcing every post to photo.
       (platform === "Reddit" && (host === "i.redd.it" || /^\/gallery\//.test(path))) ||
       (platform === "Facebook" && /^\/(?:photo(?:\.php)?|share\/p\/)/.test(path))
     ) {
