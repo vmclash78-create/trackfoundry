@@ -11,7 +11,7 @@ import {
 } from "./direct-media";
 import { resolveDirectMedia } from "./direct-media.server";
 import { getMediaResolverConfig } from "./media-resolver-config.server";
-import { fetchMediaPreview } from "./media-preview.server";
+import { fetchInstagramCarouselItems, fetchMediaPreview } from "./media-preview.server";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -293,6 +293,27 @@ export async function handleShortcutRequest(
           },
         ]
       : [];
+
+  // Instagram's resolver can return only the cover (or fail entirely) for
+  // GraphSidecar carousels. Read individual media URLs from the public embed
+  // as a fallback so mixed carousels expose every item of the requested type.
+  if (platform === "Instagram" && /^\\/p\\//.test(new URL(cleanUrl).pathname)) {
+    const carouselItems = await fetchInstagramCarouselItems(cleanUrl, fetcher);
+    const matchingCarouselItems = carouselItems.filter((item) => item.kind === targetFormat);
+    const currentMatchingItems = items.filter((item) => item.kind === targetFormat);
+    if (matchingCarouselItems.length > currentMatchingItems.length) {
+      const shortcode = new URL(cleanUrl).pathname.split("/").filter(Boolean).at(-1) || "post";
+      items = matchingCarouselItems.map((item, index) => {
+        const pathname = new URL(item.url).pathname;
+        const extension = pathname.match(/\\.(jpe?g|png|webp|gif|mp4|mov|webm)$/i)?.[1]?.toLowerCase() || (item.kind === "photo" ? "jpg" : "mp4");
+        return {
+          url: item.url,
+          filename: `instagram_${shortcode}_${index + 1}.${extension === "jpeg" ? "jpg" : extension}`,
+          kind: item.kind,
+        };
+      });
+    }
+  }
 
   // The website also offers the Instagram preview image when the resolver
   // returns only a video (or no downloadable photo). Mirror that behavior in
