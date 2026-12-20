@@ -47,7 +47,7 @@ export async function fetchInstagramCarouselItems(
   try {
     const match = new URL(cleanUrl).pathname.match(/^\/(p|reel|reels)\/([\w-]+)\/?$/);
     if (!match) return [];
-    const embedUrl = \`https://www.instagram.com/\${match[1]}/\${match[2]}/embed/captioned/\`;
+    const embedUrl = `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
     const response = await request(embedUrl, {
       signal: AbortSignal.timeout(10000),
       headers: {
