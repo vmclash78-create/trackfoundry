@@ -13,6 +13,8 @@ import { getMediaResolverConfig, getMediaResolverStatus } from "@/lib/media-reso
 describe("direct media resolver", () => {
   it("accepts only known public media URLs", () => {
     expect(socialPlatform("https://www.instagram.com/reel/abc_123/")).toBe("Instagram");
+    expect(socialPlatform("https://www.instagram.com/stories/usuario_publico/123456789/")).toBe("Instagram");
+    expect(socialPlatform("https://www.instagram.com/share/FS-Wxn3BR")).toBe("Instagram");
     expect(socialPlatform("https://127.0.0.1/private")).toBeNull();
     expect(socialPlatform("https://user:pass@www.instagram.com/reel/abc/")).toBeNull();
     expect(directMediaSchema.safeParse({ url: "https://evil.test/file", format: "video" }).success).toBe(false);
