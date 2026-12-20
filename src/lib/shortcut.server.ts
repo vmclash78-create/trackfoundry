@@ -11,6 +11,7 @@ import {
 } from "./direct-media";
 import { resolveDirectMedia } from "./direct-media.server";
 import { getMediaResolverConfig } from "./media-resolver-config.server";
+import { fetchMediaPreview } from "./media-preview.server";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -272,8 +273,13 @@ export async function handleShortcutRequest(
     fetcher,
   );
 
-  const items: ResolvedMediaItem[] = resolved.files?.length
-    ? resolved.files
+  let items: ResolvedMediaItem[] = resolved.files?.length
+    ? resolved.files.map((item) => ({
+        ...item,
+        // Do not trust a requested format when the resolver actually returned
+        // a different media type (for example, an MP4 for a photo request).
+        kind: inferMediaKind(item.url, undefined, undefined, item.kind),
+      }))
     : resolved.file
       ? [
           {
@@ -288,15 +294,32 @@ export async function handleShortcutRequest(
         ]
       : [];
 
+  // The website also offers the Instagram preview image when the resolver
+  // returns only a video (or no downloadable photo). Mirror that behavior in
+  // the iOS API so choosing "Foto" on a Reel downloads its cover instead of
+  // returning the Reel MP4 under a .jpg filename.
+  if (targetFormat === "photo" && !items.some((item) => item.kind === "photo")) {
+    const preview = await fetchMediaPreview(cleanUrl, fetcher);
+    if (preview?.thumbnail) {
+      items = [{
+        url: preview.thumbnail,
+        filename: `instagram_${new URL(cleanUrl).pathname.split("/").filter(Boolean).at(-1) || "media"}.jpg`,
+        kind: "photo",
+      }];
+    }
+  }
+
   const itemIndex =
     Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < items.length ? rawIndex : 0;
   const primary = items[itemIndex] ?? items[0];
-  if (!primary) {
+  if (!primary || (targetFormat === "photo" && primary.kind !== "photo")) {
     return jsonResponse(
       {
         ok: false,
         platform,
-        error: resolved.error || "Não foi possível preparar esta mídia no momento.",
+        error: targetFormat === "photo"
+          ? "Não foi possível encontrar uma foto ou capa disponível nesta publicação."
+          : resolved.error || "Não foi possível preparar esta mídia no momento.",
       },
       errorStatus(422),
     );
