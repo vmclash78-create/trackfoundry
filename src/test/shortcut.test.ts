@@ -327,6 +327,43 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(payload.items[2]?.downloadUrl).toContain("index=2");
   });
 
+  it("uses the Instagram preview cover when Foto is selected for a Reel", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        status: "redirect",
+        url: "https://cdn.example.com/reel.mp4",
+        filename: "reel.mp4",
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(
+        '<img class="EmbeddedMediaImage" src="https://cdn.example.com/reel-cover.jpg">',
+        { status: 200 },
+      ));
+
+    const response = await handleShortcutRequest(
+      new Request(
+        `https://trackfoundry.pages.dev/api/shortcut?url=${encodeURIComponent("https://www.instagram.com/reel/AbCdEf123/")}&format=photo&shortcut=1`,
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json() as {
+      ok: boolean;
+      format: string;
+      kind: string;
+      filename: string;
+      url: string;
+    };
+    expect(payload).toMatchObject({
+      ok: true,
+      format: "photo",
+      kind: "photo",
+      filename: "instagram_AbCdEf123.jpg",
+      url: "https://cdn.example.com/reel-cover.jpg",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("validates official Apple iCloud Shortcut URLs and rejects placeholders", () => {
     expect(
       parseOfficialIcloudShortcutUrl(
