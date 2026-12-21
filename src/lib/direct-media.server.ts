@@ -120,7 +120,7 @@ export async function resolveDirectMedia(
   if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
     return {
       file: null,
-      error: "Não foi possível converter este link de compartilhamento do Instagram em uma publicação. Abra o link no Instagram e copie o link do Reel ou da publicação.",
+      error: "Este link /share/ do Instagram é apenas um redirecionador e não informa qual mídia deve ser baixada. Abra o link no Instagram e copie o endereço final. Se for um Story, o Cobalt 11.7.1 não oferece suporte à extração de Stories.",
     };
   }
   const data: DirectMediaInput = { ...parsedInput, url: expandedUrl };
@@ -196,6 +196,13 @@ export async function resolveDirectMedia(
           error:
             "O servidor de extração falhou ao buscar esta plataforma no momento. Tente novamente em instantes.",
         };
+      if (code === "error.api.link.unsupported" && socialPlatform(data.url) === "Instagram" &&
+          /^\/stories\//.test(new URL(data.url).pathname)) {
+        return {
+          file: null,
+          error: "O link do Story foi reconhecido, mas o Cobalt 11.7.1 não oferece suporte à extração de Stories do Instagram. Os cookies carregados não habilitam esse recurso; é necessário integrar um extrator de Stories separado.",
+        };
+      }
       if (code.startsWith("error.api.fetch") || code.startsWith("error.api.content")) {
         const platform = socialPlatform(data.url);
         return {
