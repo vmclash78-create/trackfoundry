@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: trackfoundry-instagram-stories
+    runtime: docker
+    rootDir: story-service
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: INSTAGRAM_COOKIES_PATH
+        value: /etc/secrets/instagram-cookies.json
+      - key: STORY_API_KEY
+        generateValue: true

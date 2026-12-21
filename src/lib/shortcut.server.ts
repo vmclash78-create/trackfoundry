@@ -104,12 +104,7 @@ async function resolveInstagramShareUrl(
   fetcher: typeof fetch,
 ): Promise<string> {
   let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return rawUrl;
-  }
-
+  try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   if (
     parsed.protocol !== "https:" ||
     !INSTAGRAM_HOSTS.has(parsed.hostname.toLowerCase()) ||
@@ -126,12 +121,8 @@ async function resolveInstagramShareUrl(
         "User-Agent": "Mozilla/5.0 (compatible; TrackFoundry/1.0)",
       },
     });
-
     const candidates = [response.url];
     const html = await response.text();
-
-    // Instagram changes attribute order and may expose the final URL only
-    // through canonical/Open Graph metadata. Parse each tag independently.
     for (const tag of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
       const attr = (name: string) =>
         new RegExp("\\b" + name + "\\s*=\\s*[\"']([^\"']+)[\"']", "i")
@@ -144,7 +135,6 @@ async function resolveInstagramShareUrl(
         if (value) candidates.push(value);
       }
     }
-
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
@@ -153,16 +143,15 @@ async function resolveInstagramShareUrl(
           resolved.protocol === "https:" &&
           INSTAGRAM_HOSTS.has(resolved.hostname.toLowerCase()) &&
           socialPlatform(resolved.href) === "Instagram" &&
-          !/^\/share\//.test(resolved.pathname)
+          !resolved.pathname.startsWith("/share/")
         ) return resolved.href;
       } catch {
         // Ignore malformed redirect or metadata candidates.
       }
     }
   } catch {
-    // Instagram may block anonymous redirects; never pretend the short URL resolved.
+    // Instagram may block anonymous redirects.
   }
-
   return rawUrl;
 }
 
@@ -239,7 +228,17 @@ export async function handleShortcutRequest(
 
   const fetcher = options.fetcher ?? fetch;
   const extractedUrl = extractSharedUrl(rawMediaUrl);
-  const expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  let expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  if (expandedUrl === extractedUrl) {
+    try {
+      if (new URL(extractedUrl).pathname.startsWith("/share/")) {
+        const { resolveInstagramShareLink } = await import("./instagram-stories.server");
+        expandedUrl = (await resolveInstagramShareLink(extractedUrl, fetcher)) || expandedUrl;
+      }
+    } catch {
+      // Invalid input is handled by the normal platform validation below.
+    }
+  }
   if (
     expandedUrl === extractedUrl &&
     /^\/share\/[\w-]+\/?$/.test(new URL(extractedUrl).pathname)
@@ -285,33 +284,36 @@ export async function handleShortcutRequest(
   const configuredResolver = getMediaResolverConfig();
   const endpoint = options.endpoint ?? configuredResolver.endpoint;
   const key = options.key ?? configuredResolver.key;
+  const instagramPath = new URL(cleanUrl).pathname;
+  const storySegments = instagramPath.split("/").filter(Boolean);
+  const isInstagramStory = storySegments[0] === "stories" && storySegments.length >= 2 && storySegments[1] !== "highlights" && (storySegments.length === 2 || (storySegments.length === 3 && /^\d+$/.test(storySegments[2] || "")));
+  let items: ResolvedMediaItem[] = [];
+  let resolvedError: string | null = null;
 
-  const resolved = await resolveDirectMedia(
-    { url: cleanUrl, format: targetFormat },
-    { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) },
-    fetcher,
-  );
-
-  let items: ResolvedMediaItem[] = resolved.files?.length
-    ? resolved.files.map((item) => ({
-        ...item,
-        // Do not trust a requested format when the resolver actually returned
-        // a different media type (for example, an MP4 for a photo request).
-        kind: inferMediaKind(item.url, undefined, undefined, item.kind),
-      }))
-    : resolved.file
-      ? [
-          {
+  if (platform === "Instagram" && isInstagramStory) {
+    const { resolveInstagramStories } = await import("./instagram-stories.server");
+    const storyResult = await resolveInstagramStories(cleanUrl, fetcher);
+    items = storyResult.items;
+    resolvedError = storyResult.error;
+  } else {
+    const resolved = await resolveDirectMedia(
+      { url: cleanUrl, format: targetFormat },
+      { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) },
+      fetcher,
+    );
+    resolvedError = resolved.error;
+    items = resolved.files?.length
+      ? resolved.files.map((item) => ({
+          ...item,
+          kind: inferMediaKind(item.url, undefined, undefined, item.kind),
+        }))
+      : resolved.file
+        ? [{
             ...resolved.file,
-            kind: inferMediaKind(
-              resolved.file.url,
-              resolved.file.filename,
-              undefined,
-              targetFormat,
-            ),
-          },
-        ]
-      : [];
+            kind: inferMediaKind(resolved.file.url, resolved.file.filename, undefined, targetFormat),
+          }]
+        : [];
+  }
 
   // Instagram's resolver can return only the cover (or fail entirely) for
   // GraphSidecar carousels. Read individual media URLs from the public embed
@@ -338,7 +340,7 @@ export async function handleShortcutRequest(
   // returns only a video (or no downloadable photo). Mirror that behavior in
   // the iOS API so choosing "Foto" on a Reel downloads its cover instead of
   // returning the Reel MP4 under a .jpg filename.
-  if (targetFormat === "photo" && !items.some((item) => item.kind === "photo")) {
+  if (!isInstagramStory && targetFormat === "photo" && !items.some((item) => item.kind === "photo")) {
     const preview = await fetchMediaPreview(cleanUrl, fetcher);
     if (preview?.thumbnail) {
       items = [{
@@ -359,7 +361,7 @@ export async function handleShortcutRequest(
         platform,
         error: targetFormat === "photo"
           ? "Não foi possível encontrar uma foto ou capa disponível nesta publicação."
-          : resolved.error || "Não foi possível preparar esta mídia no momento.",
+          : resolvedError || "Não foi possível preparar esta mídia no momento.",
       },
       errorStatus(422),
     );
