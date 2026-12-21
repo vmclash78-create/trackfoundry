@@ -1,4 +1,4 @@
-import type { ResolvedMediaItem } from "./direct-media";
+import { socialPlatform, type ResolvedMediaItem } from "./direct-media";
 
 export type InstagramStoryResult = {
   items: ResolvedMediaItem[];
@@ -13,6 +13,36 @@ function getStoryServiceConfig() {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
     return { url: url.href.replace(/\/+$/, ""), key };
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveInstagramShareLink(
+  rawUrl: string,
+  request: typeof fetch = fetch,
+): Promise<string | null> {
+  const config = getStoryServiceConfig();
+  if (!config) return null;
+  const endpoint = new URL(config.url + "/v1/resolve-share");
+  endpoint.searchParams.set("url", rawUrl);
+  try {
+    const response = await request(endpoint.href, {
+      headers: { "X-API-Key": config.key, Accept: "application/json" },
+      signal: AbortSignal.timeout(20000),
+      redirect: "error",
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { ok?: boolean; url?: string };
+    if (payload.ok !== true || typeof payload.url !== "string") return null;
+    const resolved = new URL(payload.url);
+    if (
+      resolved.protocol !== "https:" ||
+      !["instagram.com", "www.instagram.com"].includes(resolved.hostname.toLowerCase()) ||
+      resolved.pathname.startsWith("/share/") ||
+      socialPlatform(resolved.href) !== "Instagram"
+    ) return null;
+    return resolved.href;
   } catch {
     return null;
   }
