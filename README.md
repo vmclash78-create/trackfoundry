@@ -2,6 +2,17 @@
 
 A Source Foundry Product. Search YouTube through public Invidious APIs, import multiple video links, or add local MP3s. Export tracks individually or as a ZIP, with optional DJ/recorder prefixes, track numbering and embedded cover art.
 
+## Instagram Stories service (Cloudflare-only configuration)
+
+The Instagram Stories extractor runs as a separate service on Render. Its connection credentials are read exclusively from the Cloudflare Worker runtime bindings; this integration does not read Lovable project secrets or Node `process.env`.
+
+Configure these entries in the Cloudflare dashboard under the `trackfoundry` Worker → Settings → Variables and Secrets → **Runtime variables and secrets** for the Production environment:
+
+- `INSTAGRAM_STORY_API_URL` (Variable): the HTTPS base URL of the deployed Stories service, without a trailing slash.
+- `INSTAGRAM_STORY_API_KEY` (Secret): the same key configured as `STORY_API_KEY` on the Render Stories service.
+
+The Worker entrypoint passes its runtime environment directly to the shortcut and Stories resolvers. After changing runtime bindings or deploying code, publish a new Worker deployment before testing.
+
 ## Independent direct downloads (integration pending)
 
 The separate Download direto area validates YouTube, TikTok and Instagram video links and requests MP3 or MP4 without modifying the Pen Drive list. It uses an authorized Cobalt-compatible instance, never the protected public Cobalt service without permission.
