@@ -229,11 +229,14 @@ export async function handleShortcutRequest(
   const fetcher = options.fetcher ?? fetch;
   const extractedUrl = extractSharedUrl(rawMediaUrl);
   let expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  let shareFailureReason: string | null = null;
   if (expandedUrl === extractedUrl) {
     try {
       if (new URL(extractedUrl).pathname.startsWith("/share/")) {
-        const { resolveInstagramShareLink } = await import("./instagram-stories.server");
-        expandedUrl = (await resolveInstagramShareLink(extractedUrl, fetcher)) || expandedUrl;
+        const { resolveInstagramShareLinkDetailed } = await import("./instagram-stories.server");
+        const share = await resolveInstagramShareLinkDetailed(extractedUrl, fetcher);
+        expandedUrl = share.url || expandedUrl;
+        shareFailureReason = share.reason;
       }
     } catch {
       // Invalid input is handled by the normal platform validation below.
@@ -247,7 +250,8 @@ export async function handleShortcutRequest(
       {
         ok: false,
         platform: "Instagram",
-        error: "O Instagram não revelou o destino deste link /share/. Abra o compartilhamento no aplicativo e copie o link direto do Story, Reel ou publicação. Links /share/ sem destino público não podem ser convertidos automaticamente.",
+        error: "O Instagram não revelou o destino deste link /share/. Abra o compartilhamento no aplicativo e copie o link direto do Story, Reel ou publicação. Links /share/ sem destino público não podem ser convertidos automaticamente." +
+          (shareFailureReason ? " Detalhe técnico: " + shareFailureReason : ""),
       },
       errorStatus(422),
     );
