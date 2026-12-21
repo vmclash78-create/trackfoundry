@@ -1,4 +1,5 @@
 import { socialPlatform, type ResolvedMediaItem } from "./direct-media";
+import { getWorkerEnv } from "./worker-env";
 
 export type InstagramStoryResult = {
   items: ResolvedMediaItem[];
@@ -6,8 +7,8 @@ export type InstagramStoryResult = {
 };
 
 function getStoryServiceConfig() {
-  const rawUrl = process.env.INSTAGRAM_STORY_API_URL?.trim();
-  const key = process.env.INSTAGRAM_STORY_API_KEY?.trim();
+  const rawUrl = getWorkerEnv("INSTAGRAM_STORY_API_URL")?.trim();
+  const key = getWorkerEnv("INSTAGRAM_STORY_API_KEY")?.trim();
   if (!rawUrl || !key) return null;
   try {
     const url = new URL(rawUrl);
@@ -18,12 +19,20 @@ function getStoryServiceConfig() {
   }
 }
 
-export async function resolveInstagramShareLink(
+export type InstagramShareResolution = { url: string | null; reason: string | null };
+
+/** Same as resolveInstagramShareLink, but also reports why resolution failed. */
+export async function resolveInstagramShareLinkDetailed(
   rawUrl: string,
   request: typeof fetch = fetch,
-): Promise<string | null> {
+): Promise<InstagramShareResolution> {
   const config = getStoryServiceConfig();
-  if (!config) return null;
+  if (!config) {
+    return {
+      url: null,
+      reason: "INSTAGRAM_STORY_API_URL/INSTAGRAM_STORY_API_KEY não estão visíveis para o Worker (ausentes ou URL inválida: use https:// sem barra extra).",
+    };
+  }
   const endpoint = new URL(config.url + "/v1/resolve-share");
   endpoint.searchParams.set("url", rawUrl);
   try {
@@ -32,20 +41,42 @@ export async function resolveInstagramShareLink(
       signal: AbortSignal.timeout(20000),
       redirect: "error",
     });
-    if (!response.ok) return null;
-    const payload = await response.json() as { ok?: boolean; url?: string };
-    if (payload.ok !== true || typeof payload.url !== "string") return null;
+    let payload: { ok?: boolean; url?: string; detail?: string } = {};
+    try { payload = await response.json() as typeof payload; } catch { /* not JSON */ }
+    if (!response.ok) {
+      const detail = typeof payload.detail === "string" ? payload.detail : "";
+      return {
+        url: null,
+        reason: "Serviço de Stories respondeu HTTP " + response.status + (detail ? ": " + detail : "."),
+      };
+    }
+    if (payload.ok !== true || typeof payload.url !== "string") {
+      return { url: null, reason: "Resposta inesperada do serviço de Stories." };
+    }
     const resolved = new URL(payload.url);
     if (
       resolved.protocol !== "https:" ||
       !["instagram.com", "www.instagram.com"].includes(resolved.hostname.toLowerCase()) ||
       resolved.pathname.startsWith("/share/") ||
       socialPlatform(resolved.href) !== "Instagram"
-    ) return null;
-    return resolved.href;
-  } catch {
-    return null;
+    ) return { url: null, reason: "O serviço devolveu um destino que não é uma publicação ou Story válido." };
+    return { url: resolved.href, reason: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      url: null,
+      reason: /timed? ?out|timeout|aborted/i.test(message)
+        ? "O serviço de Stories não respondeu a tempo."
+        : "Não foi possível conectar ao serviço de Stories.",
+    };
   }
+}
+
+export async function resolveInstagramShareLink(
+  rawUrl: string,
+  request: typeof fetch = fetch,
+): Promise<string | null> {
+  return (await resolveInstagramShareLinkDetailed(rawUrl, request)).url;
 }
 
 export async function resolveInstagramStories(
