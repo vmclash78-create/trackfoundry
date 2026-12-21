@@ -93,7 +93,7 @@ export default {
       const requestUrl = new URL(request.url);
       if (requestUrl.pathname === "/api/shortcut") {
         const { handleShortcutRequest } = await import("./lib/shortcut.server");
-        return await handleShortcutRequest(request);
+        return await handleShortcutRequest(request, { workerEnv: env });
       }
       if (requestUrl.pathname === "/api/status") {
         const { handleServiceStatusRequest } = await import("./lib/service-status.server");

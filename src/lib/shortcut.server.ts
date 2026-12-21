@@ -161,6 +161,7 @@ export async function handleShortcutRequest(
     endpoint?: string;
     key?: string;
     fetcher?: typeof fetch;
+    workerEnv?: unknown;
   } = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS") {
@@ -234,7 +235,7 @@ export async function handleShortcutRequest(
     try {
       if (new URL(extractedUrl).pathname.startsWith("/share/")) {
         const { resolveInstagramShareLinkDetailed } = await import("./instagram-stories.server");
-        const share = await resolveInstagramShareLinkDetailed(extractedUrl, fetcher);
+        const share = await resolveInstagramShareLinkDetailed(extractedUrl, fetcher, options.workerEnv);
         expandedUrl = share.url || expandedUrl;
         shareFailureReason = share.reason;
       }
@@ -296,7 +297,7 @@ export async function handleShortcutRequest(
 
   if (platform === "Instagram" && isInstagramStory) {
     const { resolveInstagramStories } = await import("./instagram-stories.server");
-    const storyResult = await resolveInstagramStories(cleanUrl, fetcher);
+    const storyResult = await resolveInstagramStories(cleanUrl, fetcher, options.workerEnv);
     items = storyResult.items;
     resolvedError = storyResult.error;
   } else {
