@@ -1,30 +1,24 @@
 import { socialPlatform, type ResolvedMediaItem } from "./direct-media";
-import { getWorkerEnv } from "./worker-env";
 
 export type InstagramStoryResult = {
   items: ResolvedMediaItem[];
   error: string | null;
 };
 
-function getStoryServiceConfig(workerEnv?: unknown) {
-  const bindings = workerEnv && typeof workerEnv === "object"
-    ? workerEnv as Record<string, unknown>
-    : undefined;
-  const rawUrl = (
-    typeof bindings?.INSTAGRAM_STORY_API_URL === "string"
-      ? bindings.INSTAGRAM_STORY_API_URL
-      : getWorkerEnv("INSTAGRAM_STORY_API_URL")
-  )?.trim();
-  const key = (
-    typeof bindings?.INSTAGRAM_STORY_API_KEY === "string"
-      ? bindings.INSTAGRAM_STORY_API_KEY
-      : getWorkerEnv("INSTAGRAM_STORY_API_KEY")
-  )?.trim();
+function getStoryServiceConfig(workerEnv: unknown) {
+  if (!workerEnv || typeof workerEnv !== "object") return null;
+  const bindings = workerEnv as Record<string, unknown>;
+  const rawUrl = typeof bindings.INSTAGRAM_STORY_API_URL === "string"
+    ? bindings.INSTAGRAM_STORY_API_URL.trim()
+    : "";
+  const key = typeof bindings.INSTAGRAM_STORY_API_KEY === "string"
+    ? bindings.INSTAGRAM_STORY_API_KEY.trim()
+    : "";
   if (!rawUrl || !key) return null;
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
-    return { url: url.href.replace(/\/+$/, ""), key };
+    return { url: url.href.replace(/\\/+$/, ""), key };
   } catch {
     return null;
   }
@@ -87,8 +81,9 @@ export async function resolveInstagramShareLinkDetailed(
 export async function resolveInstagramShareLink(
   rawUrl: string,
   request: typeof fetch = fetch,
+  workerEnv?: unknown,
 ): Promise<string | null> {
-  return (await resolveInstagramShareLinkDetailed(rawUrl, request)).url;
+  return (await resolveInstagramShareLinkDetailed(rawUrl, request, workerEnv)).url;
 }
 
 export async function resolveInstagramStories(
