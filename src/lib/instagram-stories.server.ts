@@ -18,7 +18,7 @@ function getStoryServiceConfig(workerEnv: unknown) {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
-    return { url: url.href.replace(/\\/+$/, ""), key };
+    return { url: url.href.replace(/\/+$/, ""), key };
   } catch {
     return null;
   }
