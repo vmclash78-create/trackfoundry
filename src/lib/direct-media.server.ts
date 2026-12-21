@@ -114,15 +114,34 @@ export async function resolveDirectMedia(
   request: typeof fetch = fetch,
 ): Promise<DirectMediaResult> {
   const parsedInput = directMediaSchema.parse(input);
-  const expandedUrl = await expandInstagramShareUrl(parsedInput.url, request);
-  // Never send an unresolved /share/ shortlink to Cobalt: it cannot extract it.
-  // Fail here with a precise message rather than misreporting a generic provider error.
-  if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
-    return {
-      file: null,
-      error: "Este link /share/ do Instagram é apenas um redirecionador e não informa qual mídia deve ser baixada. Abra o link no Instagram e copie o endereço final. Se for um Story, o Cobalt 11.7.1 não oferece suporte à extração de Stories.",
-    };
+  let expandedUrl = await expandInstagramShareUrl(parsedInput.url, request);
+if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
+  const { resolveInstagramShareLink } = await import("./instagram-stories.server");
+  expandedUrl = (await resolveInstagramShareLink(expandedUrl, request)) || expandedUrl;
+}
+if (/^\/share\/[\w-]+\/?$/.test(new URL(expandedUrl).pathname)) {
+  return {
+    file: null,
+    error: "Não foi possível descobrir para onde este link /share/ do Instagram aponta. Abra o link no Instagram e copie o endereço final do Reel, publicação ou Story. Se o problema persistir, verifique se o serviço de Stories está ativo e se os cookies da sessão do Instagram ainda são válidos.",
+  };
+}
+{
+  const segments = new URL(expandedUrl).pathname.split("/").filter(Boolean);
+  const isStory =
+    socialPlatform(expandedUrl) === "Instagram" &&
+    segments[0] === "stories" &&
+    segments.length >= 2 &&
+    segments[1] !== "highlights" &&
+    (segments.length === 2 || (segments.length === 3 && /^\d+$/.test(segments[2] ?? "")));
+  if (isStory) {
+    const { resolveInstagramStories } = await import("./instagram-stories.server");
+    const result = await resolveInstagramStories(expandedUrl, request);
+    const first = result.items[0];
+    return first
+      ? { file: { url: first.url, filename: first.filename }, files: result.items, error: null }
+      : { file: null, error: result.error || "Não foi possível baixar este Story." };
   }
+}
   const data: DirectMediaInput = { ...parsedInput, url: expandedUrl };
   if (!config.endpoint) {
     const directFallback = await resolveDirectFallback(data, request);
