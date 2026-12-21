@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import instaloader
+from instaloader.exceptions import LoginRequiredException, PrivateProfileNotFollowedException, ProfileNotExistsException, TooManyRequestsException
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -51,19 +52,22 @@ def _load_instagram() -> instaloader.Instaloader:
         save_metadata=False,
         compress_json=False,
     )
+    cookies: dict[str, str] = {}
     for cookie in records:
         name = cookie.get("name")
         value = cookie.get("value")
-        if not isinstance(name, str) or not isinstance(value, str) or not value:
-            continue
         domain = cookie.get("domain") if isinstance(cookie.get("domain"), str) else ".instagram.com"
-        if "instagram.com" not in domain:
-            continue
-        cookie_path = cookie.get("path") if isinstance(cookie.get("path"), str) else "/"
-        loader.context._session.cookies.set(name, value, domain=domain, path=cookie_path)
+        if (
+            isinstance(name, str)
+            and isinstance(value, str)
+            and value
+            and "instagram.com" in domain
+        ):
+            cookies[name] = value
 
-    if not any(c.name == "sessionid" for c in loader.context._session.cookies):
+    if not cookies.get("sessionid"):
         raise HTTPException(503, "O arquivo de cookies não contém sessionid. Exporte uma sessão válida do Instagram.")
+    loader.context.update_cookies(cookies)
     try:
         logged_in_user = loader.context.test_login()
         if not logged_in_user:
@@ -165,13 +169,13 @@ def get_stories(
         return {"ok": True, "username": username, "items": items}
     except HTTPException:
         raise
-    except instaloader.exceptions.PrivateProfileNotFollowedException as exc:
+    except PrivateProfileNotFollowedException as exc:
         raise HTTPException(403, "O perfil é privado ou não está acessível pela sessão conectada.") from exc
-    except instaloader.exceptions.ProfileNotExistsException as exc:
+    except ProfileNotExistsException as exc:
         raise HTTPException(404, "Perfil do Instagram não encontrado.") from exc
-    except instaloader.exceptions.LoginRequiredException as exc:
+    except LoginRequiredException as exc:
         raise HTTPException(503, "O Instagram exige uma sessão válida para consultar Stories. Atualize os cookies.") from exc
-    except instaloader.exceptions.TooManyRequestsException as exc:
+    except TooManyRequestsException as exc:
         raise HTTPException(429, "O Instagram limitou temporariamente as consultas. Aguarde e tente novamente.") from exc
     except Exception as exc:
         raise HTTPException(502, "O Instagram não permitiu consultar os Stories agora. Tente novamente mais tarde.") from exc
