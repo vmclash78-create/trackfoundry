@@ -104,12 +104,7 @@ async function resolveInstagramShareUrl(
   fetcher: typeof fetch,
 ): Promise<string> {
   let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return rawUrl;
-  }
-
+  try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   if (
     parsed.protocol !== "https:" ||
     !INSTAGRAM_HOSTS.has(parsed.hostname.toLowerCase()) ||
@@ -126,12 +121,8 @@ async function resolveInstagramShareUrl(
         "User-Agent": "Mozilla/5.0 (compatible; TrackFoundry/1.0)",
       },
     });
-
     const candidates = [response.url];
     const html = await response.text();
-
-    // Instagram changes attribute order and may expose the final URL only
-    // through canonical/Open Graph metadata. Parse each tag independently.
     for (const tag of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
       const attr = (name: string) =>
         new RegExp("\\b" + name + "\\s*=\\s*[\"']([^\"']+)[\"']", "i")
@@ -144,7 +135,6 @@ async function resolveInstagramShareUrl(
         if (value) candidates.push(value);
       }
     }
-
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
@@ -153,16 +143,15 @@ async function resolveInstagramShareUrl(
           resolved.protocol === "https:" &&
           INSTAGRAM_HOSTS.has(resolved.hostname.toLowerCase()) &&
           socialPlatform(resolved.href) === "Instagram" &&
-          !/^\/share\//.test(resolved.pathname)
+          !resolved.pathname.startsWith("/share/")
         ) return resolved.href;
       } catch {
         // Ignore malformed redirect or metadata candidates.
       }
     }
   } catch {
-    // Instagram may block anonymous redirects; never pretend the short URL resolved.
+    // Instagram may block anonymous redirects.
   }
-
   return rawUrl;
 }
 
