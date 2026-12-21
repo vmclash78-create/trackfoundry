@@ -136,7 +136,7 @@ def resolve_share(
 
         # Some share pages embed their canonical target in Instagram app state.
         for value in re.findall(
-            r"""https?:\\?/\\?/(?:www\\.)?instagram\\.com\\?/[^"'<\s\\]+""",
+            r"""https?:\\?/\\?/(?:www\.)?instagram\.com\\?/[^"'<\s\\]+""",
             html,
             flags=re.IGNORECASE,
         ):
