@@ -285,33 +285,35 @@ export async function handleShortcutRequest(
   const configuredResolver = getMediaResolverConfig();
   const endpoint = options.endpoint ?? configuredResolver.endpoint;
   const key = options.key ?? configuredResolver.key;
+  const instagramPath = new URL(cleanUrl).pathname;
+  const isInstagramStory = /^\\/stories\\/[^/]+(?:\\/\\d+)?\\/?$/i.test(instagramPath);
+  let items: ResolvedMediaItem[] = [];
+  let resolvedError: string | null = null;
 
-  const resolved = await resolveDirectMedia(
-    { url: cleanUrl, format: targetFormat },
-    { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) },
-    fetcher,
-  );
-
-  let items: ResolvedMediaItem[] = resolved.files?.length
-    ? resolved.files.map((item) => ({
-        ...item,
-        // Do not trust a requested format when the resolver actually returned
-        // a different media type (for example, an MP4 for a photo request).
-        kind: inferMediaKind(item.url, undefined, undefined, item.kind),
-      }))
-    : resolved.file
-      ? [
-          {
+  if (platform === "Instagram" && isInstagramStory) {
+    const { resolveInstagramStories } = await import("./instagram-stories.server");
+    const storyResult = await resolveInstagramStories(cleanUrl, fetcher);
+    items = storyResult.items;
+    resolvedError = storyResult.error;
+  } else {
+    const resolved = await resolveDirectMedia(
+      { url: cleanUrl, format: targetFormat },
+      { ...(endpoint ? { endpoint } : {}), ...(key ? { key } : {}) },
+      fetcher,
+    );
+    resolvedError = resolved.error;
+    items = resolved.files?.length
+      ? resolved.files.map((item) => ({
+          ...item,
+          kind: inferMediaKind(item.url, undefined, undefined, item.kind),
+        }))
+      : resolved.file
+        ? [{
             ...resolved.file,
-            kind: inferMediaKind(
-              resolved.file.url,
-              resolved.file.filename,
-              undefined,
-              targetFormat,
-            ),
-          },
-        ]
-      : [];
+            kind: inferMediaKind(resolved.file.url, resolved.file.filename, undefined, targetFormat),
+          }]
+        : [];
+  }
 
   // Instagram's resolver can return only the cover (or fail entirely) for
   // GraphSidecar carousels. Read individual media URLs from the public embed
@@ -338,7 +340,7 @@ export async function handleShortcutRequest(
   // returns only a video (or no downloadable photo). Mirror that behavior in
   // the iOS API so choosing "Foto" on a Reel downloads its cover instead of
   // returning the Reel MP4 under a .jpg filename.
-  if (targetFormat === "photo" && !items.some((item) => item.kind === "photo")) {
+  if (!isInstagramStory && targetFormat === "photo" && !items.some((item) => item.kind === "photo")) {
     const preview = await fetchMediaPreview(cleanUrl, fetcher);
     if (preview?.thumbnail) {
       items = [{
@@ -359,7 +361,7 @@ export async function handleShortcutRequest(
         platform,
         error: targetFormat === "photo"
           ? "Não foi possível encontrar uma foto ou capa disponível nesta publicação."
-          : resolved.error || "Não foi possível preparar esta mídia no momento.",
+          : resolvedError || "Não foi possível preparar esta mídia no momento.",
       },
       errorStatus(422),
     );
