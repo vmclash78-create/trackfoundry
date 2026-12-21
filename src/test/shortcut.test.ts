@@ -197,10 +197,8 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     const payload = await response.json() as { ok: boolean; platform: string; error: string };
     expect(payload.ok).toBe(false);
     expect(payload.platform).toBe("Instagram");
-    expect(payload.error).toContain("Story");
-    expect(fetcher.mock.calls[1]?.[1]?.body).toContain(
-      "https://www.instagram.com/stories/public_user/123456789/",
-    );
+    expect(payload.error).toContain("Stories");
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("returns a clear error when Instagram does not expose a share link destination", async () => {
