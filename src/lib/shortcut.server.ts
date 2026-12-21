@@ -228,7 +228,17 @@ export async function handleShortcutRequest(
 
   const fetcher = options.fetcher ?? fetch;
   const extractedUrl = extractSharedUrl(rawMediaUrl);
-  const expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  let expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  if (expandedUrl === extractedUrl) {
+    try {
+      if (new URL(extractedUrl).pathname.startsWith("/share/")) {
+        const { resolveInstagramShareLink } = await import("./instagram-stories.server");
+        expandedUrl = (await resolveInstagramShareLink(extractedUrl, fetcher)) || expandedUrl;
+      }
+    } catch {
+      // Invalid input is handled by the normal platform validation below.
+    }
+  }
   if (
     expandedUrl === extractedUrl &&
     /^\/share\/[\w-]+\/?$/.test(new URL(extractedUrl).pathname)
