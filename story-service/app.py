@@ -81,6 +81,48 @@ def health() -> dict[str, Any]:
     return {"ok": True, "service": "trackfoundry-instagram-stories", "cookie_file_present": Path(COOKIE_PATH).is_file()}
 
 
+@app.get("/v1/resolve-share")
+def resolve_share(
+    url: str = Query(min_length=1, max_length=2000),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> dict[str, Any]:
+    if not API_KEY or x_api_key != API_KEY:
+        raise HTTPException(401, "Chave de acesso inválida.")
+    from urllib.parse import urlparse
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in {"instagram.com", "www.instagram.com"} or not re.fullmatch(r"/share/[\w-]+/?", parsed.path):
+        raise HTTPException(400, "Link compartilhado do Instagram inválido.")
+
+    loader = _load_instagram()
+    try:
+        response = loader.context._session.get(
+            url,
+            allow_redirects=True,
+            timeout=15,
+            headers={"Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0"},
+        )
+        candidates = [response.url]
+        html = response.text[:2_000_000]
+        for tag in re.findall(r"<(?:link|meta)\b[^>]*>", html, flags=re.IGNORECASE):
+            attrs = {
+                key.lower(): value
+                for key, value in re.findall(r"""([a-zA-Z_:]+)\s*=\s*["']([^"']+)["']""", tag)
+            }
+            if attrs.get("rel", "").lower() == "canonical" or attrs.get("property", "").lower() == "og:url" or attrs.get("name", "").lower() == "twitter:url":
+                candidate = attrs.get("href") or attrs.get("content")
+                if candidate:
+                    candidates.append(candidate.replace("&amp;", "&"))
+        for candidate in candidates:
+            final = urlparse(candidate)
+            if final.scheme == "https" and final.hostname in {"instagram.com", "www.instagram.com"} and not final.path.startswith("/share/"):
+                return {"ok": True, "url": candidate}
+        raise HTTPException(422, "O Instagram não revelou o destino desse compartilhamento.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, "Não foi possível resolver o compartilhamento com a sessão atual do Instagram.") from exc
+
+
 @app.get("/v1/stories/{username}")
 def get_stories(
     username: str,
