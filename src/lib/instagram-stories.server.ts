@@ -12,7 +12,7 @@ function getStoryServiceConfig() {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
-    return { url: url.href.replace(/\\/+$/, ""), key };
+    return { url: url.href.replace(/\/+$/, ""), key };
   } catch {
     return null;
   }
@@ -29,7 +29,7 @@ export async function resolveInstagramStories(
     return { items: [], error: "Link de Story inválido." };
   }
 
-  const match = parsed.pathname.match(/^\\/stories\\/([^/]+)(?:\\/(\\d+))?\\/?$/i);
+  const match = parsed.pathname.match(/^\/stories\/([^/]+)(?:\/(\\d+))?\/?$/i);
   if (!match || match[1]?.toLowerCase() === "highlights") {
     return { items: [], error: "Este formato de Story/Highlight ainda não é suportado. Use um Story ativo de um perfil." };
   }
@@ -70,7 +70,7 @@ export async function resolveInstagramStories(
     }
 
     const items = payload.items.flatMap((item) => {
-      if (typeof item.url !== "string" || !/^https:\\/\\//i.test(item.url)) return [];
+      if (typeof item.url !== "string" || !/^https:\/\//i.test(item.url)) return [];
       let media: URL;
       try { media = new URL(item.url); } catch { return []; }
       const host = media.hostname.toLowerCase();
