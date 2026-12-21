@@ -39,7 +39,7 @@ export async function resolveInstagramShareLink(
     if (
       resolved.protocol !== "https:" ||
       !["instagram.com", "www.instagram.com"].includes(resolved.hostname.toLowerCase()) ||
-      !/^\/(?:stories\/[A-Za-z0-9._]+(?:\/\\d+)?|p\/[A-Za-z0-9_-]+|reel\/[A-Za-z0-9_-]+|tv\/[A-Za-z0-9_-]+)\/?$/i.test(resolved.pathname) ||
+      !/^\/(?:stories\/[A-Za-z0-9._]+(?:\/\d+)?|p\/[A-Za-z0-9_-]+|reel\/[A-Za-z0-9_-]+|tv\/[A-Za-z0-9_-]+)\/?$/i.test(resolved.pathname) ||
       socialPlatform(resolved.href) !== "Instagram"
     ) return null;
     return resolved.href;
