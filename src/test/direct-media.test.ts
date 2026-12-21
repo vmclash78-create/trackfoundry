@@ -18,6 +18,12 @@ describe("direct media resolver", () => {
     expect(directMediaSchema.safeParse({ url: "https://evil.test/file", format: "video" }).success).toBe(false);
   });
 
+  it("recognizes Instagram Story profile and individual Story URLs", () => {
+    expect(socialPlatform("https://www.instagram.com/stories/public_user/")).toBe("Instagram");
+    expect(socialPlatform("https://www.instagram.com/stories/public_user/123456789/")).toBe("Instagram");
+    expect(socialPlatform("https://www.instagram.com/stories/highlights/123456789/")).toBe("Instagram");
+  });
+
   it("uses MEDIA_RESOLVER_URL before the legacy DIRECT_RESOLVER_URL and rejects unsafe configuration", () => {
     expect(getMediaResolverConfig({ MEDIA_RESOLVER_URL: "https://media.example/", DIRECT_RESOLVER_URL: "https://legacy.example/" })).toMatchObject({ endpoint: "https://media.example/", source: "MEDIA_RESOLVER_URL" });
     expect(getMediaResolverConfig({ MEDIA_RESOLVER_URL: "http://media.example/" }).source).toBe("BUILT_IN_COBALT");
