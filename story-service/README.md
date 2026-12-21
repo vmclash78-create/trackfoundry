@@ -23,6 +23,7 @@ Redeploy the Worker after saving the variables.
 
 - `https://www.instagram.com/stories/username/` — returns the currently active Story items for that public profile.
 - `https://www.instagram.com/stories/username/123456789/` — returns the matching active Story item.
+- Instagram `/share/{code}` short links — resolved through the authenticated session before Story extraction.
 
 The endpoint returns signed CDN media URLs only to the authenticated TrackFoundry backend. The backend validates that each URL belongs to Instagram's media CDN before exposing a download.
 
