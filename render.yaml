@@ -4,7 +4,7 @@ services:
     runtime: docker
     rootDir: story-service
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: INSTAGRAM_COOKIES_PATH
