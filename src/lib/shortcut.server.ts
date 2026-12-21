@@ -286,7 +286,8 @@ export async function handleShortcutRequest(
   const endpoint = options.endpoint ?? configuredResolver.endpoint;
   const key = options.key ?? configuredResolver.key;
   const instagramPath = new URL(cleanUrl).pathname;
-  const isInstagramStory = /^\\/stories\\/[^/]+(?:\\/\\d+)?\\/?$/i.test(instagramPath);
+  const storySegments = instagramPath.split("/").filter(Boolean);
+  const isInstagramStory = storySegments[0] === "stories" && storySegments.length >= 2 && storySegments[1] !== "highlights" && (storySegments.length === 2 || (storySegments.length === 3 && /^\\d+$/.test(storySegments[2] || "")));
   let items: ResolvedMediaItem[] = [];
   let resolvedError: string | null = null;
 
