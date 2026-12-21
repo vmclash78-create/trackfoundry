@@ -29,7 +29,7 @@ export async function resolveInstagramStories(
     return { items: [], error: "Link de Story inválido." };
   }
 
-  const match = parsed.pathname.match(/^\/stories\/([^/]+)(?:\/(\\d+))?\/?$/i);
+  const match = parsed.pathname.match(/^\/stories\/([^/]+)(?:\/(\d+))?\/?$/i);
   if (!match || match[1]?.toLowerCase() === "highlights") {
     return { items: [], error: "Este formato de Story/Highlight ainda não é suportado. Use um Story ativo de um perfil." };
   }
