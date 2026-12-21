@@ -174,6 +174,56 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(resolverCall?.[1]?.body).toContain("https://www.instagram.com/reel/Dg8VYPwS7NY/");
   });
 
+  it("resolves Instagram share links from canonical metadata when attribute order varies", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(
+        '<html><head><meta content="https://www.instagram.com/stories/public_user/123456789/" property="og:url"></head></html>',
+        { status: 200 },
+      ))
+      .mockResolvedValueOnce(new Response(
+        JSON.stringify({ status: "error", error: { code: "error.api.link.unsupported" } }),
+        { status: 400 },
+      ));
+
+    const response = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.app/api/shortcut?url=" +
+          encodeURIComponent("https://www.instagram.com/share/AbCdEf123") +
+          "&format=video&shortcut=1",
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    const payload = await response.json() as { ok: boolean; platform: string; error: string };
+    expect(payload.ok).toBe(false);
+    expect(payload.platform).toBe("Instagram");
+    expect(payload.error).toContain("Story");
+    expect(fetcher.mock.calls[1]?.[1]?.body).toContain(
+      "https://www.instagram.com/stories/public_user/123456789/",
+    );
+  });
+
+  it("returns a clear error when Instagram does not expose a share link destination", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(
+      new Response("<html><head></head><body>Login required</body></html>", { status: 200 }),
+    );
+
+    const response = await handleShortcutRequest(
+      new Request(
+        "https://trackfoundry.app/api/shortcut?url=" +
+          encodeURIComponent("https://www.instagram.com/share/AbCdEf123") +
+          "&shortcut=1",
+      ),
+      { endpoint: "https://resolver.example/", fetcher },
+    );
+
+    const payload = await response.json() as { ok: boolean; error: string };
+    expect(response.status).toBe(200);
+    expect(payload.ok).toBe(false);
+    expect(payload.error).toContain("não revelou o destino");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("redirects download=1 to external CDN URL for Cobalt redirect responses", async () => {
     const redirectFetcher = vi.fn().mockResolvedValueOnce(
       new Response(
