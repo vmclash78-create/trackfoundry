@@ -6,9 +6,20 @@ export type InstagramStoryResult = {
   error: string | null;
 };
 
-function getStoryServiceConfig() {
-  const rawUrl = getWorkerEnv("INSTAGRAM_STORY_API_URL")?.trim();
-  const key = getWorkerEnv("INSTAGRAM_STORY_API_KEY")?.trim();
+function getStoryServiceConfig(workerEnv?: unknown) {
+  const bindings = workerEnv && typeof workerEnv === "object"
+    ? workerEnv as Record<string, unknown>
+    : undefined;
+  const rawUrl = (
+    typeof bindings?.INSTAGRAM_STORY_API_URL === "string"
+      ? bindings.INSTAGRAM_STORY_API_URL
+      : getWorkerEnv("INSTAGRAM_STORY_API_URL")
+  )?.trim();
+  const key = (
+    typeof bindings?.INSTAGRAM_STORY_API_KEY === "string"
+      ? bindings.INSTAGRAM_STORY_API_KEY
+      : getWorkerEnv("INSTAGRAM_STORY_API_KEY")
+  )?.trim();
   if (!rawUrl || !key) return null;
   try {
     const url = new URL(rawUrl);
@@ -25,8 +36,9 @@ export type InstagramShareResolution = { url: string | null; reason: string | nu
 export async function resolveInstagramShareLinkDetailed(
   rawUrl: string,
   request: typeof fetch = fetch,
+  workerEnv?: unknown,
 ): Promise<InstagramShareResolution> {
-  const config = getStoryServiceConfig();
+  const config = getStoryServiceConfig(workerEnv);
   if (!config) {
     return {
       url: null,
@@ -82,6 +94,7 @@ export async function resolveInstagramShareLink(
 export async function resolveInstagramStories(
   rawUrl: string,
   request: typeof fetch = fetch,
+  workerEnv?: unknown,
 ): Promise<InstagramStoryResult> {
   let parsed: URL;
   try {
@@ -95,7 +108,7 @@ export async function resolveInstagramStories(
     return { items: [], error: "Este formato de Story/Highlight ainda não é suportado. Use um Story ativo de um perfil." };
   }
 
-  const config = getStoryServiceConfig();
+  const config = getStoryServiceConfig(workerEnv);
   if (!config) {
     return {
       items: [],
