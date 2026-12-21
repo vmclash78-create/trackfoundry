@@ -114,15 +114,13 @@ async function resolveInstagramShareUrl(
     parsed.protocol !== "https:" ||
     !INSTAGRAM_HOSTS.has(parsed.hostname.toLowerCase()) ||
     !/^\/share\/[\w-]+\/?$/.test(parsed.pathname)
-  ) {
-    return rawUrl;
-  }
+  ) return rawUrl;
 
   try {
     const response = await fetcher(parsed.href, {
       method: "GET",
       redirect: "follow",
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(15000),
       headers: {
         Accept: "text/html,application/xhtml+xml",
         "User-Agent": "Mozilla/5.0 (compatible; TrackFoundry/1.0)",
@@ -130,12 +128,21 @@ async function resolveInstagramShareUrl(
     });
 
     const candidates = [response.url];
-    if (!response.url || new URL(response.url).pathname === parsed.pathname) {
-      const html = await response.text();
-      const canonical =
-        /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html)?.[1] ||
-        /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1];
-      if (canonical) candidates.push(canonical.replace(/&amp;/g, "&"));
+    const html = await response.text();
+
+    // Instagram changes attribute order and may expose the final URL only
+    // through canonical/Open Graph metadata. Parse each tag independently.
+    for (const tag of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
+      const attr = (name: string) =>
+        new RegExp("\\b" + name + "\\s*=\\s*[\"']([^\"']+)[\"']", "i")
+          .exec(tag)?.[1]?.replace(/&amp;/g, "&");
+      const rel = attr("rel")?.toLowerCase();
+      const property = attr("property")?.toLowerCase();
+      const name = attr("name")?.toLowerCase();
+      if (rel === "canonical" || property === "og:url" || name === "twitter:url") {
+        const value = attr("href") || attr("content");
+        if (value) candidates.push(value);
+      }
     }
 
     for (const candidate of candidates) {
@@ -145,16 +152,15 @@ async function resolveInstagramShareUrl(
         if (
           resolved.protocol === "https:" &&
           INSTAGRAM_HOSTS.has(resolved.hostname.toLowerCase()) &&
-          socialPlatform(resolved.href) === "Instagram"
-        ) {
-          return resolved.href;
-        }
+          socialPlatform(resolved.href) === "Instagram" &&
+          !/^\/share\//.test(resolved.pathname)
+        ) return resolved.href;
       } catch {
-        // Ignore malformed redirect and metadata candidates.
+        // Ignore malformed redirect or metadata candidates.
       }
     }
   } catch {
-    // Preserve the original URL so the API can return its normal validation error.
+    // Instagram may block anonymous redirects; never pretend the short URL resolved.
   }
 
   return rawUrl;
@@ -234,6 +240,19 @@ export async function handleShortcutRequest(
   const fetcher = options.fetcher ?? fetch;
   const extractedUrl = extractSharedUrl(rawMediaUrl);
   const expandedUrl = await resolveInstagramShareUrl(extractedUrl, fetcher);
+  if (
+    expandedUrl === extractedUrl &&
+    /^\/share\/[\w-]+\/?$/.test(new URL(extractedUrl).pathname)
+  ) {
+    return jsonResponse(
+      {
+        ok: false,
+        platform: "Instagram",
+        error: "O Instagram não revelou o destino deste link /share/. Abra o compartilhamento no aplicativo e copie o link direto do Story, Reel ou publicação. Links /share/ sem destino público não podem ser convertidos automaticamente.",
+      },
+      errorStatus(422),
+    );
+  }
   const cleanUrl = sanitizeDirectMediaUrl(expandedUrl);
   const platform = socialPlatform(cleanUrl);
   if (!platform) {
