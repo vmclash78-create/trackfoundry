@@ -223,8 +223,6 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
   });
 
   it("uses the dedicated Instagram Stories extractor for active story URLs", async () => {
-    vi.stubEnv("INSTAGRAM_STORY_API_URL", "https://stories.example.com");
-    vi.stubEnv("INSTAGRAM_STORY_API_KEY", "test-story-key");
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({
       ok: true,
       username: "public_user",
@@ -241,7 +239,7 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
           "&format=auto&shortcut=1",
         { headers: { "CF-Connecting-IP": "198.51.100.41" } },
       ),
-      { endpoint: "https://resolver.example/", fetcher },
+      { endpoint: "https://resolver.example/", fetcher, workerEnv: { INSTAGRAM_STORY_API_URL: "https://stories.example.com", INSTAGRAM_STORY_API_KEY: "test-story-key" } },
     );
 
     const payload = await response.json() as {
@@ -261,12 +259,9 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0]?.[0]).toContain("/v1/stories/public_user?story_id=123456789");
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ "X-API-Key": "test-story-key" });
-    vi.unstubAllEnvs();
   });
 
   it("returns a setup error instead of falling back to Cobalt for Instagram Stories", async () => {
-    vi.stubEnv("INSTAGRAM_STORY_API_URL", "");
-    vi.stubEnv("INSTAGRAM_STORY_API_KEY", "");
     const fetcher = vi.fn();
     const response = await handleShortcutRequest(
       new Request(
@@ -275,18 +270,15 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
           "&format=auto&shortcut=1",
         { headers: { "CF-Connecting-IP": "198.51.100.42" } },
       ),
-      { endpoint: "https://resolver.example/", fetcher },
+      { endpoint: "https://resolver.example/", fetcher, workerEnv: {} },
     );
     const payload = await response.json() as { ok: boolean; error: string };
     expect(payload.ok).toBe(false);
     expect(payload.error).toContain("INSTAGRAM_STORY_API_URL");
     expect(fetcher).not.toHaveBeenCalled();
-    vi.unstubAllEnvs();
   });
 
   it("resolves Instagram share shortlinks with the authenticated Stories service", async () => {
-    vi.stubEnv("INSTAGRAM_STORY_API_URL", "https://stories.example.com");
-    vi.stubEnv("INSTAGRAM_STORY_API_KEY", "test-story-key");
     const fetcher = vi.fn()
       .mockResolvedValueOnce(new Response("<html><head></head></html>", { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
@@ -306,7 +298,7 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
           "&format=auto&shortcut=1",
         { headers: { "CF-Connecting-IP": "198.51.100.43" } },
       ),
-      { endpoint: "https://resolver.example/", fetcher },
+      { endpoint: "https://resolver.example/", fetcher, workerEnv: { INSTAGRAM_STORY_API_URL: "https://stories.example.com", INSTAGRAM_STORY_API_KEY: "test-story-key" } },
     );
     const payload = await response.json() as { ok: boolean; kind: string; url: string };
     expect(payload).toMatchObject({
@@ -317,7 +309,6 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(String(fetcher.mock.calls[1]?.[0])).toContain("/v1/resolve-share");
     expect(String(fetcher.mock.calls[2]?.[0])).toContain("/v1/stories/public_user?story_id=123456789");
-    vi.unstubAllEnvs();
   });
 
   it("redirects download=1 to external CDN URL for Cobalt redirect responses", async () => {
