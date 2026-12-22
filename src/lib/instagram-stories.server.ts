@@ -65,7 +65,7 @@ export async function resolveInstagramShareLinkDetailed(
     if (
       resolved.protocol !== "https:" ||
       !["instagram.com", "www.instagram.com"].includes(resolved.hostname.toLowerCase()) ||
-      resolved.pathname.startsWith("/share/") ||
+      !/^\/(?:stories\/[A-Za-z0-9._]+(?:\/\d+)?|p\/[A-Za-z0-9_-]+|reel\/[A-Za-z0-9_-]+|tv\/[A-Za-z0-9_-]+)\/?$/i.test(resolved.pathname) ||
       socialPlatform(resolved.href) !== "Instagram"
     ) return { url: null, reason: "O serviço devolveu um destino que não é uma publicação ou Story válido." };
     return { url: resolved.href, reason: null };

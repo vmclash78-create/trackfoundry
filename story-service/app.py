@@ -102,25 +102,61 @@ def resolve_share(
         response = loader.context._session.get(
             url,
             allow_redirects=True,
-            timeout=15,
-            headers={"Accept": "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0"},
+            timeout=25,
+            headers={
+                "Accept": "text/html,application/xhtml+xml,application/json",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+                "X-Requested-With": "XMLHttpRequest",
+            },
         )
-        candidates = [response.url]
-        html = response.text[:2_000_000]
+        html = response.text[:4_000_000]
+        candidates: list[str] = [str(response.url)]
+        # Instagram can expose the destination on an intermediate redirect.
+        from urllib.parse import urljoin
+        for hop in getattr(response, "history", []):
+            location = hop.headers.get("Location")
+            if location:
+                candidates.append(urljoin(str(hop.url), location))
+            candidates.append(str(hop.url))
+
+        # Parse canonical and Open Graph tags independently of attribute order.
         for tag in re.findall(r"<(?:link|meta)\b[^>]*>", html, flags=re.IGNORECASE):
             attrs = {
                 key.lower(): value
                 for key, value in re.findall(r"""([a-zA-Z_:]+)\s*=\s*["']([^"']+)["']""", tag)
             }
-            if attrs.get("rel", "").lower() == "canonical" or attrs.get("property", "").lower() == "og:url" or attrs.get("name", "").lower() == "twitter:url":
+            if (
+                attrs.get("rel", "").lower() == "canonical"
+                or attrs.get("property", "").lower() in {"og:url", "al:android:url", "al:ios:url"}
+                or attrs.get("name", "").lower() == "twitter:url"
+            ):
                 candidate = attrs.get("href") or attrs.get("content")
                 if candidate:
                     candidates.append(candidate.replace("&amp;", "&"))
+
+        # Some share pages embed their canonical target in Instagram app state.
+        for value in re.findall(
+            r"""https?:\\?/\\?/(?:www\.)?instagram\.com\\?/[^"'<\s\\]+""",
+            html,
+            flags=re.IGNORECASE,
+        ):
+            candidates.append(urljoin("https://www.instagram.com", value.replace("\\/", "/").replace("&amp;", "&")))
+
         for candidate in candidates:
-            final = urlparse(candidate)
-            if final.scheme == "https" and final.hostname in {"instagram.com", "www.instagram.com"} and not final.path.startswith("/share/"):
-                return {"ok": True, "url": candidate}
-        raise HTTPException(422, "O Instagram não revelou o destino desse compartilhamento.")
+            try:
+                final = urlparse(candidate)
+                if (
+                    final.scheme == "https"
+                    and final.hostname in {"instagram.com", "www.instagram.com"}
+                    and re.match(
+                        r"^/(?:stories/[A-Za-z0-9._]+(?:/\d+)?|p/[A-Za-z0-9_-]+|reel/[A-Za-z0-9_-]+|tv/[A-Za-z0-9_-]+)/?$",
+                        final.path,
+                    )
+                ):
+                    return {"ok": True, "url": candidate}
+            except Exception:
+                continue
+        raise HTTPException(422, "A sessão foi autenticada, mas o Instagram não expôs um destino válido para esse link compartilhado.")
     except HTTPException:
         raise
     except Exception as exc:

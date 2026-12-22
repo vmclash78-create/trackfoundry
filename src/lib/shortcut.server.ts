@@ -143,7 +143,7 @@ async function resolveInstagramShareUrl(
           resolved.protocol === "https:" &&
           INSTAGRAM_HOSTS.has(resolved.hostname.toLowerCase()) &&
           socialPlatform(resolved.href) === "Instagram" &&
-          !resolved.pathname.startsWith("/share/")
+          (/^\/(?:stories\/[A-Za-z0-9._]+(?:\/\d+)?|p\/[A-Za-z0-9_-]+|reel\/[A-Za-z0-9_-]+|tv\/[A-Za-z0-9_-]+)\/?$/i.test(resolved.pathname))
         ) return resolved.href;
       } catch {
         // Ignore malformed redirect or metadata candidates.
