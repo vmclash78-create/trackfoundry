@@ -47,6 +47,103 @@ describe("direct media resolver", () => {
     expect(status).toEqual({ configured: true, reachable: false, source: "MEDIA_RESOLVER_URL" });
   });
 
+  it("uses Nitro global environment for Instagram share and Story resolution when workerEnv is undefined", async () => {
+    const runtime = globalThis as typeof globalThis & { __env__?: unknown };
+    const previous = runtime.__env__;
+    runtime.__env__ = {
+      INSTAGRAM_STORY_API_URL: "https://stories.example.com",
+      INSTAGRAM_STORY_API_KEY: "test-story-key",
+    };
+
+    try {
+      const shareResponse = new Response(JSON.stringify({
+        ok: true,
+        url: "https://www.instagram.com/stories/public_user/123456789/",
+      }), { status: 200 });
+      const storyResponse = new Response(JSON.stringify({
+        ok: true,
+        items: [{
+          id: "123456789",
+          type: "video",
+          url: "https://scontent.cdninstagram.com/story.mp4",
+        }],
+      }), { status: 200 });
+      const fetcher = vi.fn()
+        .mockResolvedValueOnce(shareResponse)
+        .mockResolvedValueOnce(storyResponse);
+
+      const { resolveInstagramShareLinkDetailed, resolveInstagramStories } =
+        await import("@/lib/instagram-stories.server");
+      const share = await resolveInstagramShareLinkDetailed(
+        "https://www.instagram.com/share/AbCdEf123",
+        fetcher,
+      );
+      expect(share.url).toBe("https://www.instagram.com/stories/public_user/123456789/");
+
+      const stories = await resolveInstagramStories(
+        "https://www.instagram.com/stories/public_user/123456789/",
+        fetcher,
+      );
+      expect(stories.items).toHaveLength(1);
+      expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({
+        "X-API-Key": "test-story-key",
+      });
+      expect(fetcher.mock.calls[1]?.[1]?.headers).toMatchObject({
+        "X-API-Key": "test-story-key",
+      });
+    } finally {
+      if (previous === undefined) delete runtime.__env__;
+      else runtime.__env__ = previous;
+    }
+  });
+
+  it("uses Nitro global environment in the website direct-media path without workerEnv", async () => {
+    const runtime = globalThis as typeof globalThis & { __env__?: unknown };
+    const previous = runtime.__env__;
+    runtime.__env__ = {
+      INSTAGRAM_STORY_API_URL: "https://stories.example.com",
+      INSTAGRAM_STORY_API_KEY: "test-story-key",
+    };
+
+    try {
+      const redirectResponse = new Response("<html></html>", { status: 200 });
+      Object.defineProperty(redirectResponse, "url", {
+        value: "https://www.instagram.com/share/AbCdEf123",
+      });
+      const fetcher = vi.fn()
+        .mockResolvedValueOnce(redirectResponse)
+        .mockResolvedValueOnce(new Response(JSON.stringify({
+          ok: true,
+          url: "https://www.instagram.com/stories/public_user/123456789/",
+        }), { status: 200 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({
+          ok: true,
+          items: [{
+            id: "123456789",
+            type: "video",
+            url: "https://scontent.cdninstagram.com/story.mp4",
+          }],
+        }), { status: 200 }));
+
+      const result = await resolveDirectMedia(
+        { url: "https://www.instagram.com/share/AbCdEf123", format: "video" },
+        {},
+        fetcher,
+      );
+      expect(result.file?.filename).toBe("instagram_story_public_user_123456789.mp4");
+      expect(fetcher).toHaveBeenCalledTimes(3);
+      expect(fetcher.mock.calls[1]?.[1]?.headers).toMatchObject({
+        "X-API-Key": "test-story-key",
+      });
+      expect(fetcher.mock.calls[2]?.[1]?.headers).toMatchObject({
+        "X-API-Key": "test-story-key",
+      });
+    } finally {
+      if (previous === undefined) delete runtime.__env__;
+      else runtime.__env__ = previous;
+    }
+  });
+
   it("keeps resolver redirects and picker files HTTPS-only", () => {
     expect(normalizeCobaltPickerItems([{ type: "photo", url: "https://cdn.example/photo.jpg" }, { type: "photo", url: "http://bad.example/file.jpg" }], "photo")).toHaveLength(1);
     expect(isProxyableMediaCdn("https://i.pinimg.com/originals/one.jpg")).toBe(true);
