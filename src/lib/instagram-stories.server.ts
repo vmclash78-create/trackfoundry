@@ -5,9 +5,11 @@ export type InstagramStoryResult = {
   error: string | null;
 };
 
-function getStoryServiceConfig(workerEnv: unknown) {
-  if (!workerEnv || typeof workerEnv !== "object") return null;
-  const bindings = workerEnv as Record<string, unknown>;
+function getStoryServiceConfig(workerEnv?: unknown) {
+  const runtimeEnv =
+    workerEnv ?? (globalThis as typeof globalThis & { __env__?: unknown }).__env__;
+  if (!runtimeEnv || typeof runtimeEnv !== "object") return null;
+  const bindings = runtimeEnv as Record<string, unknown>;
   const rawUrl = typeof bindings.INSTAGRAM_STORY_API_URL === "string"
     ? bindings.INSTAGRAM_STORY_API_URL.trim()
     : "";

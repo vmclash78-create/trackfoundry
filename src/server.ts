@@ -89,20 +89,22 @@ async function injectPublicSupabaseConfig(response: Response, env: unknown): Pro
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      setWorkerEnv(env);
+      const runtimeEnv =
+        env ?? (globalThis as typeof globalThis & { __env__?: unknown }).__env__;
+      setWorkerEnv(runtimeEnv);
       const requestUrl = new URL(request.url);
       if (requestUrl.pathname === "/api/shortcut") {
         const { handleShortcutRequest } = await import("./lib/shortcut.server");
-        return await handleShortcutRequest(request, { workerEnv: env });
+        return await handleShortcutRequest(request, { workerEnv: runtimeEnv });
       }
       if (requestUrl.pathname === "/api/status") {
         const { handleServiceStatusRequest } = await import("./lib/service-status.server");
         return await handleServiceStatusRequest(request);
       }
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(request, runtimeEnv, ctx);
       const normalized = await normalizeCatastrophicSsrResponse(response);
-      return await injectPublicSupabaseConfig(normalized, env);
+      return await injectPublicSupabaseConfig(normalized, runtimeEnv);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
