@@ -293,10 +293,10 @@ export function parseResolvedFile(
   const filename = parsed.data.filename.replace(/[\\/\u0000-\u001f]/g, "_");
   const validFormat =
     format === "audio"
-      ? /\.mp3$/i.test(filename)
+      ? /\.(mp3|m4a|ogg|opus|wav)$/i.test(filename)
       : format === "photo"
         ? IMAGE_EXT_REGEX.test(filename)
-        : /\.mp4$/i.test(filename) || IMAGE_EXT_REGEX.test(filename);
+        : /\.(mp4|mov|webm)$/i.test(filename);
   if (!validFormat) throw new Error("Unexpected file format");
   return { url: url.href, filename };
 }
@@ -337,22 +337,24 @@ export function inferMediaKind(
   pickerType?: string,
   fallbackMode: MediaKind = "video",
 ): MediaKind {
-  if (pickerType === "photo") return "photo";
-  if (pickerType === "audio") return "audio";
-  if (pickerType === "video" || pickerType === "gif") return "video";
+  // The actual media URL is authoritative. Providers sometimes label a cover
+  // as "video" in picker metadata; never let that override an image URL.
+  try {
+    const pathname = new URL(url).pathname.toLowerCase();
+    if (IMAGE_EXT_REGEX.test(pathname)) return "photo";
+    if (AUDIO_EXT_REGEX.test(pathname)) return "audio";
+    if (/\.(mp4|mov|webm)$/i.test(pathname)) return "video";
+  } catch {
+    /* ignore */
+  }
   if (filename) {
     if (IMAGE_EXT_REGEX.test(filename)) return "photo";
     if (AUDIO_EXT_REGEX.test(filename)) return "audio";
     if (/\.(mp4|mov|webm)$/i.test(filename)) return "video";
   }
-  try {
-    const pathname = new URL(url).pathname.toLowerCase();
-    if (IMAGE_EXT_REGEX.test(pathname)) return "photo";
-    if (AUDIO_EXT_REGEX.test(pathname)) return "audio";
-    if (/\.mp4$/i.test(pathname)) return "video";
-  } catch {
-    /* ignore */
-  }
+  if (pickerType === "photo") return "photo";
+  if (pickerType === "audio") return "audio";
+  if (pickerType === "video" || pickerType === "gif") return "video";
   return fallbackMode;
 }
 
