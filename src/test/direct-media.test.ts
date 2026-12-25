@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   directMediaSchema,
+  inferFormatForUrl,
   isProxyableMediaCdn,
   normalizeCobaltPickerItems,
   parseResolvedFile,
@@ -16,6 +17,11 @@ describe("direct media resolver", () => {
     expect(socialPlatform("https://127.0.0.1/private")).toBeNull();
     expect(socialPlatform("https://user:pass@www.instagram.com/reel/abc/")).toBeNull();
     expect(directMediaSchema.safeParse({ url: "https://evil.test/file", format: "video" }).success).toBe(false);
+  });
+
+  it("defaults legacy Instagram /p/ links to video instead of silently choosing the cover", () => {
+    expect(inferFormatForUrl("https://www.instagram.com/p/AbCdEf123/", "Instagram")).toBe("video");
+    expect(inferFormatForUrl("https://www.instagram.com/reel/AbCdEf123/", "Instagram")).toBe("video");
   });
 
   it("recognizes Instagram Story profile and individual Story URLs", () => {
