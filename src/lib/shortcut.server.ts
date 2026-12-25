@@ -386,7 +386,22 @@ export async function handleShortcutRequest(
           redirect: "manual",
           referrerPolicy: "no-referrer",
         });
-        if (tunnelRes.ok && tunnelRes.body) return attachmentResponse(tunnelRes, primary.filename);
+        if (tunnelRes.ok && tunnelRes.body) {
+          const contentType = (tunnelRes.headers.get("content-type") || "").split(";")[0].toLowerCase();
+          // The tunnel's bytes are authoritative too: never send image bytes to
+          // Shortcuts as a video just because the provider supplied an .mp4 name.
+          const mimeMismatch =
+            (targetFormat === "video" && contentType.startsWith("image/")) ||
+            (targetFormat === "audio" && (contentType.startsWith("image/") || contentType.startsWith("video/"))) ||
+            (targetFormat === "photo" && contentType && !contentType.startsWith("image/"));
+          if (mimeMismatch) {
+            return jsonResponse(
+              { ok: false, platform, error: "O serviço retornou um arquivo de tipo diferente do selecionado. Nenhum arquivo foi enviado." },
+              errorStatus(502),
+            );
+          }
+          return attachmentResponse(tunnelRes, primary.filename);
+        }
       } catch {
         // The resolver can issue expiring tunnel URLs. Re-resolution on the
         // next Shortcut retry creates a fresh URL; never return a false file.
