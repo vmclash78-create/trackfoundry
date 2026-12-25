@@ -356,10 +356,14 @@ export async function handleShortcutRequest(
     }
   }
 
+  // Enforce the requested format at the final API boundary. This protects
+  // both legacy shortcuts (format=auto) and the newer format selector.
+  items = items.filter((item) => item.kind === targetFormat);
+
   const itemIndex =
     Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < items.length ? rawIndex : 0;
   const primary = items[itemIndex] ?? items[0];
-  if (!primary || (targetFormat === "photo" && primary.kind !== "photo")) {
+  if (!primary || primary.kind !== targetFormat) {
     return jsonResponse(
       {
         ok: false,
