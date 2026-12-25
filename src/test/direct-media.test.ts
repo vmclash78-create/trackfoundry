@@ -144,6 +144,28 @@ describe("direct media resolver", () => {
     }
   });
 
+  it("filters mixed Cobalt picker results to the requested media type", () => {
+    const picker = [
+      { type: "video", url: "https://cdn.example/clip.mp4" },
+      { type: "photo", url: "https://cdn.example/cover.jpg" },
+      { type: "audio", url: "https://cdn.example/sound.mp3" },
+    ];
+
+    const videos = normalizeCobaltPickerItems(picker, "video");
+    expect(videos.map((item) => item.kind)).toEqual(["video"]);
+    expect(videos[0]?.filename).toMatch(/\.mp4$/i);
+
+    const photos = normalizeCobaltPickerItems(picker, "photo");
+    expect(photos.map((item) => item.kind)).toEqual(["photo"]);
+    expect(photos[0]?.filename).toMatch(/\.jpg$/i);
+
+    const audio = normalizeCobaltPickerItems(picker, "audio");
+    expect(audio.map((item) => item.kind)).toEqual(["audio"]);
+    expect(audio[0]?.filename).toMatch(/\.mp3$/i);
+
+    expect(normalizeCobaltPickerItems(picker.slice(0, 2), "audio")).toEqual([]);
+  });
+
   it("keeps resolver redirects and picker files HTTPS-only", () => {
     expect(normalizeCobaltPickerItems([{ type: "photo", url: "https://cdn.example/photo.jpg" }, { type: "photo", url: "http://bad.example/file.jpg" }], "photo")).toHaveLength(1);
     expect(isProxyableMediaCdn("https://i.pinimg.com/originals/one.jpg")).toBe(true);
