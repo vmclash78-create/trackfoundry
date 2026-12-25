@@ -262,8 +262,17 @@ export async function resolveDirectMedia(
       ) {
         throw new Error("Unsafe media URL");
       }
-      // Respect the requested format even when the provider returns a misleading filename.
-      const kind = data.format;
+      // Validate the actual media URL before assigning a download extension.
+      // A cover URL must never be renamed to .mp4 just because the provider says "video".
+      const kind = inferMediaKind(
+        parsedRedirect.href,
+        typeof json.filename === "string" ? json.filename : undefined,
+        undefined,
+        data.format,
+      );
+      if (kind !== data.format) {
+        throw new Error("Provider returned a different media type than requested");
+      }
       const safeName = sanitizeDirectFilename(
         typeof json.filename === "string" ? json.filename : undefined,
         kind,
