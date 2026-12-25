@@ -229,7 +229,6 @@ export function inferFormatForUrl(rawUrl: string, platform: SocialPlatform): Dir
     if (
       (platform === "TikTok" && /\/photo\/\d+/.test(path)) ||
       (platform === "Twitter/X" && /\/photo\/\d+/.test(path)) ||
-      (platform === "Instagram" && /^\/p\//.test(path)) ||
       (platform === "Reddit" && (host === "i.redd.it" || /^\/gallery\//.test(path))) ||
       (platform === "Facebook" && /^\/(?:photo(?:\.php)?|share\/p\/)/.test(path))
     ) {
