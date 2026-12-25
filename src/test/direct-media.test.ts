@@ -166,6 +166,17 @@ describe("direct media resolver", () => {
     expect(normalizeCobaltPickerItems(picker.slice(0, 2), "audio")).toEqual([]);
   });
 
+  it("never treats a cover image URL as a video even when picker metadata says video", () => {
+    const mislabeled = [{ type: "video", url: "https://cdn.example/cover.jpg", thumb: "https://cdn.example/cover.jpg" }];
+    expect(normalizeCobaltPickerItems(mislabeled, "video")).toEqual([]);
+    expect(normalizeCobaltPickerItems(mislabeled, "photo").map((item) => item.kind)).toEqual(["photo"]);
+    expect(() => parseResolvedFile(
+      { status: "tunnel", url: "https://resolver.example/tunnel?id=cover", filename: "cover.jpg" },
+      "https://resolver.example",
+      "video",
+    )).toThrow();
+  });
+
   it("keeps resolver redirects and picker files HTTPS-only", () => {
     expect(normalizeCobaltPickerItems([{ type: "photo", url: "https://cdn.example/photo.jpg" }, { type: "photo", url: "http://bad.example/file.jpg" }], "photo")).toHaveLength(1);
     expect(isProxyableMediaCdn("https://i.pinimg.com/originals/one.jpg")).toBe(true);
