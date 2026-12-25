@@ -456,12 +456,11 @@ describe("iOS Shortcut API (/api/shortcut)", () => {
 
     expect(payload.ok).toBe(true);
     expect(payload.downloadUrl).toContain("download=1");
-    expect(payload.items).toHaveLength(3);
-    expect(payload.items.map((item) => item.kind)).toEqual(["video", "photo", "audio"]);
-    expect(payload.items.every((item) => item.filename.length > 0)).toBe(true);
+    // A video request must not leak photo/audio picker entries into the download list.
+    expect(payload.items).toHaveLength(1);
+    expect(payload.items.map((item) => item.kind)).toEqual(["video"]);
+    expect(payload.items[0]?.filename).toMatch(/\.mp4$/i);
     expect(payload.items.every((item) => item.downloadUrl.includes("download=1"))).toBe(true);
-    expect(payload.items[1]?.downloadUrl).toContain("index=1");
-    expect(payload.items[2]?.downloadUrl).toContain("index=2");
   });
 
   it("uses the Instagram preview cover when Foto is selected for a Reel", async () => {
