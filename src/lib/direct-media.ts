@@ -400,18 +400,20 @@ export function normalizeCobaltPickerItems(
     const thumb = validUrl(entry.thumb) || undefined;
     return [{ url, filename: sanitizeDirectFilename(undefined, kind, url, index), kind, ...(thumb ? { thumb } : {}) }];
   });
+  const matchingItems = normalized.filter((item) => item.kind === requestedFormat);
+  if (matchingItems.length) return matchingItems;
+
+  // Some providers expose a video thumbnail instead of a separate photo item.
+  // Use it only for an explicit photo request; never substitute another media type.
   if (requestedFormat === "photo") {
-    const photos = normalized.filter((item) => item.kind === "photo");
-    if (photos.length) return photos;
     return normalized.flatMap((item, index) => item.kind === "video" && item.thumb ? [{
       url: item.thumb,
       filename: sanitizeDirectFilename(undefined, "photo", item.thumb, index),
       kind: "photo" as const,
     }] : []);
   }
-  // Pickers represent a single post/carousel. Keep every safe item so the iOS
-  // Shortcut can save mixed-media carousels instead of silently dropping slides.
-  return normalized;
+
+  return [];
 }
 export function isTunnelMediaUrl(rawUrl: string): boolean {
   try {
